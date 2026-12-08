@@ -10,6 +10,17 @@ export type AssetArchetypeId =
 
 export type ConfidenceTier = 'High' | 'Medium-High' | 'Medium';
 
+export const OFFICIAL_REFERENCE_URLS = {
+  dcmsChcPortal: 'https://www.gov.uk/guidance/culture-and-heritage-capital-portal',
+  greenBook:
+    'https://www.gov.uk/government/publications/the-green-book-appraisal-and-evaluation-in-central-government',
+  wellbyGuidance:
+    'https://www.gov.uk/government/publications/green-book-supplementary-guidance-wellbeing',
+  gdpDeflators:
+    'https://www.gov.uk/government/collections/gdp-deflators-at-market-prices-and-money-gdp',
+  historicEnglandHeritageCounts: 'https://historicengland.org.uk/research/heritage-counts/',
+} as const;
+
 export interface ProxyStudy {
   id: AssetArchetypeId;
   name: string;
@@ -21,6 +32,8 @@ export interface ProxyStudy {
   nonUseWtpPerHousehold: number;
   baseYear: DeflatorYear;
   sourceCitation: string;
+  /** Direct URL to the authoritative DCMS CHC Portal / Historic England reference */
+  sourceUrl: string;
   confidenceTier: ConfidenceTier;
   applicableCategories: string[];
 }
@@ -37,6 +50,7 @@ export const PROXY_STUDIES: readonly ProxyStudy[] = [
     baseYear: 2022,
     sourceCitation:
       'DCMS / Heritage Lottery Fund & Historic England Church/Cathedral Valuation Studies (2020–2023 synthesis)',
+    sourceUrl: OFFICIAL_REFERENCE_URLS.dcmsChcPortal,
     confidenceTier: 'High',
     applicableCategories: ['Parish Church', 'Cathedral', 'Chapel', 'Historic Place of Worship'],
   },
@@ -51,6 +65,7 @@ export const PROXY_STUDIES: readonly ProxyStudy[] = [
     baseYear: 2022,
     sourceCitation:
       'Historic England Heritage and the Economy / DCMS High Street Heritage Action Zone (HSHAZ) Evidence Bank',
+    sourceUrl: OFFICIAL_REFERENCE_URLS.historicEnglandHeritageCounts,
     confidenceTier: 'High',
     applicableCategories: ['Town Hall', 'Market Hall', 'High Street Building', 'Civic Heritage'],
   },
@@ -65,6 +80,7 @@ export const PROXY_STUDIES: readonly ProxyStudy[] = [
     baseYear: 2021,
     sourceCitation:
       'DCMS Culture and Heritage Capital Rapid Evidence Assessment (REA) – Museums & Galleries',
+    sourceUrl: OFFICIAL_REFERENCE_URLS.dcmsChcPortal,
     confidenceTier: 'High',
     applicableCategories: ['Local Museum', 'Art Gallery', 'Heritage Centre', 'Archive'],
   },
@@ -78,6 +94,7 @@ export const PROXY_STUDIES: readonly ProxyStudy[] = [
     nonUseWtpPerHousehold: 7.6,
     baseYear: 2022,
     sourceCitation: 'DCMS / Historic England Industrial Heritage Benefit Transfer Benchmarks',
+    sourceUrl: OFFICIAL_REFERENCE_URLS.dcmsChcPortal,
     confidenceTier: 'Medium-High',
     applicableCategories: ['Historic Mill', 'Heritage Railway', 'Canal / Maritime', 'Industrial Site'],
   },
@@ -92,6 +109,7 @@ export const PROXY_STUDIES: readonly ProxyStudy[] = [
     baseYear: 2022,
     sourceCitation:
       'Natural England / DCMS Urban & Historic Green Space Valuation Synthesis',
+    sourceUrl: OFFICIAL_REFERENCE_URLS.dcmsChcPortal,
     confidenceTier: 'High',
     applicableCategories: ['Registered Park', 'Historic Garden', 'Designed Landscape', 'Public Park'],
   },
@@ -106,6 +124,7 @@ export const PROXY_STUDIES: readonly ProxyStudy[] = [
     baseYear: 2021,
     sourceCitation:
       'Historic England Scheduled Monument & Archaeological Asset Valuation Benchmarks',
+    sourceUrl: OFFICIAL_REFERENCE_URLS.dcmsChcPortal,
     confidenceTier: 'Medium',
     applicableCategories: ['Scheduled Monument', 'Ruined Castle / Abbey', 'Hillfort', 'Roman Site'],
   },

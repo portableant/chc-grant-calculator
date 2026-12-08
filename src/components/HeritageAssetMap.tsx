@@ -44,6 +44,11 @@ interface HeritageAssetMapProps {
 
 const DEFAULT_CENTER: [number, number] = [-1.45, 52.75];
 const DEFAULT_ZOOM = 5.6;
+/** UK bounding box [west, south] to [east, north] to prevent zooming/panning outside the UK */
+const UK_MAX_BOUNDS: [[number, number], [number, number]] = [
+  [-8.8, 49.5],
+  [2.2, 61.0],
+];
 
 const UNIQUE_LEGEND_CATEGORIES: { category: HeritageLayerCategory; color: string }[] = (() => {
   const seen = new Set<HeritageLayerCategory>();
@@ -255,6 +260,8 @@ export function HeritageAssetMap({
       },
       center: coordinates ?? DEFAULT_CENTER,
       zoom: coordinates ? 16 : DEFAULT_ZOOM,
+      minZoom: 5,
+      maxBounds: UK_MAX_BOUNDS,
     });
 
     map.on('idle', () => {

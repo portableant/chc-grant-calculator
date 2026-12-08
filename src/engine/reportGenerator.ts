@@ -1,3 +1,4 @@
+import { OFFICIAL_REFERENCE_URLS } from '../data/proxyStudies';
 import {
   type ScbaInput,
   type ScbaOutput,
@@ -238,7 +239,7 @@ ${comparisonSection}
 
 ## Methodological Audit Trail & Guardrails
 
-- **Primary Proxy Study:** ${auditTrail.primaryStudy.name} — *${auditTrail.primaryStudy.sourceCitation}* (Confidence: ${auditTrail.primaryStudy.confidenceTier}, Base Year: ${auditTrail.primaryStudy.baseYear}, GDP Deflator Factor: ${auditTrail.primaryDeflatorFactor.toFixed(3)}x)
+- **Primary Proxy Study:** ${auditTrail.primaryStudy.name} — [${auditTrail.primaryStudy.sourceCitation}](${auditTrail.primaryStudy.sourceUrl}) (Confidence: ${auditTrail.primaryStudy.confidenceTier}, Base Year: ${auditTrail.primaryStudy.baseYear}, GDP Deflator Factor: ${auditTrail.primaryDeflatorFactor.toFixed(3)}x)
 - **Secondary Archetype Double-Counting Control:** ${
     auditTrail.secondaryCapApplied && auditTrail.secondaryStudy
       ? `${auditTrail.secondaryStudy.name} included at capped 0.25x weighting to prevent double-counting.`
@@ -248,5 +249,6 @@ ${comparisonSection}
 - **Marginal Intervention Factor (α):** ${(auditTrail.marginalAlpha * 100).toFixed(0)}%
 - **Additionality:** ${auditTrail.netAdditionalVisits.toLocaleString('en-GB')} net additional/retained annual visits
 - **WELLBY Valuation:** £${Math.round(auditTrail.wellbyUnitValueCurrentPrices).toLocaleString('en-GB')} per WELLBY (2019 base £13,000 uprated by ${auditTrail.wellbyDeflatorFactor.toFixed(3)}x) × ${auditTrail.wellbyUplift} uplift
+- **Authoritative References:** [DCMS Culture & Heritage Capital Portal](${OFFICIAL_REFERENCE_URLS.dcmsChcPortal}) | [HM Treasury Green Book](${OFFICIAL_REFERENCE_URLS.greenBook}) | [HM Treasury WELLBY Guidance](${OFFICIAL_REFERENCE_URLS.wellbyGuidance}) | [HM Treasury GDP Deflators](${OFFICIAL_REFERENCE_URLS.gdpDeflators})
 `;
 }

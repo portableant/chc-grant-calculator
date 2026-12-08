@@ -73,15 +73,28 @@ $$PV_B = \sum_{t=1}^{T} \frac{(U_t + NU_t + W_t) \times \text{BenefitMultiplier}
 
 ---
 
-## 5. Bundled CHC Proxy Valuation Studies
+## 5. Bundled CHC Proxy Valuation Studies & Provenance
 
-All base-year values in `src/data/proxyStudies.ts` are automatically uprated to 2026 prices via HM Treasury GDP deflators:
+### Where Do the 2021–2022 Base Values Come From?
+The base-year Willingness-to-Pay (WTP) values in `src/data/proxyStudies.ts` are **indicative benefit-transfer synthesis benchmarks** compiled from UK Culture and Heritage Capital (CHC) valuation literature published around 2020–2023 (including DCMS Rapid Evidence Assessments, Historic England *Heritage and the Economy* / High Street HAZ studies, and Natural England green space valuations), rebased to `2021` or `2022` GBP and then uprated to `2026` prices using HM Treasury GDP deflators (`src/data/gdpDeflators.ts`).
+
+**Important Transparency Note:** These bundled figures are representative rapid-screening syntheses designed to help small heritage organisations produce proportionate, Green Book-structured indicative appraisals without hiring an economist. They are **not** verbatim single-row extracts from one DCMS spreadsheet. For formal HM Treasury Five Case Business Cases or major capital schemes (typically >£5m), practitioners should verify exact asset-class values directly against the official **DCMS Culture and Heritage Capital Portal & Evidence Bank** below or commission bespoke stated-preference valuation research.
 
 | Archetype | Base Use WTP (/visit) | Base Non-Use WTP (/hh/yr) | Base Year | Confidence | Source Synthesis |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| Historic Place of Worship / Cathedral / Parish Church | £7.80 | £12.40 | 2022 | High | DCMS / NLHF & Historic England Church/Cathedral Studies |
-| Civic / Historic High Street & Public Building | £6.20 | £9.50 | 2022 | High | Historic England *Heritage and the Economy* / DCMS HSHAZ |
-| Local Museum, Gallery or Archive | £9.40 | £8.10 | 2021 | High | DCMS CHC Rapid Evidence Assessment – Museums & Galleries |
-| Industrial Heritage / Historic Mill / Transport Site | £8.50 | £7.60 | 2022 | Medium-High | DCMS / Historic England Industrial Heritage Benchmarks |
-| Historic Park, Garden or Designed Landscape | £4.90 | £11.20 | 2022 | High | Natural England / DCMS Historic Green Space Synthesis |
-| Archaeological Monument / Scheduled Site | £6.80 | £8.90 | 2021 | Medium | Historic England Scheduled Monument Valuation Benchmarks |
+| Historic Place of Worship / Cathedral / Parish Church | £7.80 | £12.40 | 2022 | High | [DCMS CHC Portal](https://www.gov.uk/guidance/culture-and-heritage-capital-portal) — Church/Cathedral Valuation Synthesis |
+| Civic / Historic High Street & Public Building | £6.20 | £9.50 | 2022 | High | [Historic England Heritage Counts](https://historicengland.org.uk/research/heritage-counts/) / DCMS HSHAZ Evidence Bank |
+| Local Museum, Gallery or Archive | £9.40 | £8.10 | 2021 | High | [DCMS CHC Portal](https://www.gov.uk/guidance/culture-and-heritage-capital-portal) — Museums & Galleries REA |
+| Industrial Heritage / Historic Mill / Transport Site | £8.50 | £7.60 | 2022 | Medium-High | [DCMS CHC Portal](https://www.gov.uk/guidance/culture-and-heritage-capital-portal) — Industrial Heritage Benchmarks |
+| Historic Park, Garden or Designed Landscape | £4.90 | £11.20 | 2022 | High | [DCMS CHC Portal](https://www.gov.uk/guidance/culture-and-heritage-capital-portal) — Natural England / DCMS Green Space Synthesis |
+| Archaeological Monument / Scheduled Site | £6.80 | £8.90 | 2021 | Medium | [DCMS CHC Portal](https://www.gov.uk/guidance/culture-and-heritage-capital-portal) — Scheduled Monument Benchmarks |
+
+---
+
+## 6. Official Authoritative References
+
+- **DCMS Culture and Heritage Capital Portal (Guidance, Framework & Evidence Bank):** [gov.uk/guidance/culture-and-heritage-capital-portal](https://www.gov.uk/guidance/culture-and-heritage-capital-portal)
+- **HM Treasury *The Green Book* (Appraisal and Evaluation in Central Government):** [gov.uk/government/publications/the-green-book-appraisal-and-evaluation-in-central-government](https://www.gov.uk/government/publications/the-green-book-appraisal-and-evaluation-in-central-government)
+- **HM Treasury *Wellbeing Guidance for Appraisal* (WELLBY Methodology):** [gov.uk/government/publications/green-book-supplementary-guidance-wellbeing](https://www.gov.uk/government/publications/green-book-supplementary-guidance-wellbeing)
+- **HM Treasury *GDP Deflators at Market Prices*:** [gov.uk/government/collections/gdp-deflators-at-market-prices-and-money-gdp](https://www.gov.uk/government/collections/gdp-deflators-at-market-prices-and-money-gdp)
+- **Historic England *Heritage Counts* & *Heritage and the Economy*:** [historicengland.org.uk/research/heritage-counts/](https://historicengland.org.uk/research/heritage-counts/)

@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
+import { OFFICIAL_REFERENCE_URLS } from '../data/proxyStudies';
 import {
   INTERVENTION_OPTIONS,
   type ScbaInput,
@@ -590,9 +591,23 @@ export function Step4Report({
           <div className="rounded-lg bg-slate-50 p-3">
             <dt className="font-bold text-slate-900">Primary Proxy Study</dt>
             <dd className="mt-0.5">
-              {auditTrail.primaryStudy.name} — <em>{auditTrail.primaryStudy.sourceCitation}</em>{' '}
+              {auditTrail.primaryStudy.name} —{' '}
+              <a
+                href={auditTrail.primaryStudy.sourceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-heritage-700 underline hover:text-heritage-900"
+              >
+                <em>{auditTrail.primaryStudy.sourceCitation}</em>
+              </a>{' '}
               (Confidence: {auditTrail.primaryStudy.confidenceTier}, Base Year:{' '}
-              {auditTrail.primaryStudy.baseYear}, Deflator: {auditTrail.primaryDeflatorFactor.toFixed(3)}x)
+              {auditTrail.primaryStudy.baseYear}, Deflator: {auditTrail.primaryDeflatorFactor.toFixed(3)}x).{' '}
+              <a
+                href="./guide/#methodology"
+                className="font-medium text-heritage-700 underline hover:text-heritage-900"
+              >
+                Methodology &amp; provenance
+              </a>
             </dd>
           </div>
           <div className="rounded-lg bg-slate-50 p-3">
@@ -606,14 +621,39 @@ export function Step4Report({
           <div className="rounded-lg bg-slate-50 p-3">
             <dt className="font-bold text-slate-900">Discounting &amp; Optimism Bias</dt>
             <dd className="mt-0.5">
-              3.5% Social Time Preference Rate over {auditTrail.appraisalPeriodYears} years. CapEx
-              Optimism Bias: +20% (Low), +10% (Central), 0% (High).
+              3.5% Social Time Preference Rate over {auditTrail.appraisalPeriodYears} years (
+              <a
+                href={OFFICIAL_REFERENCE_URLS.greenBook}
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-heritage-700 underline hover:text-heritage-900"
+              >
+                HM Treasury Green Book
+              </a>
+              ;{' '}
+              <a
+                href={OFFICIAL_REFERENCE_URLS.gdpDeflators}
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-heritage-700 underline hover:text-heritage-900"
+              >
+                GDP Deflators
+              </a>
+              ). CapEx Optimism Bias: +20% (Low), +10% (Central), 0% (High).
             </dd>
           </div>
           <div className="rounded-lg bg-slate-50 p-3">
             <dt className="font-bold text-slate-900">WELLBY &amp; Marginal Factor</dt>
             <dd className="mt-0.5">
-              WELLBY uprated to {formatGbp(auditTrail.wellbyUnitValueCurrentPrices)} ({auditTrail.priceYear}{' '}
+              <a
+                href={OFFICIAL_REFERENCE_URLS.wellbyGuidance}
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-heritage-700 underline hover:text-heritage-900"
+              >
+                WELLBY
+              </a>{' '}
+              uprated to {formatGbp(auditTrail.wellbyUnitValueCurrentPrices)} ({auditTrail.priceYear}{' '}
               prices) × {auditTrail.wellbyUplift} uplift. Non-use scaled by α ={' '}
               {(auditTrail.marginalAlpha * 100).toFixed(0)}%.
             </dd>

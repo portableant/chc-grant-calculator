@@ -749,8 +749,25 @@ export function Step1Asset({ input, onChange, onMapSnapshot }: Step1AssetProps) 
         <div>
           <h3 className="text-base font-bold text-slate-900">Primary Asset Archetype</h3>
           <p className="text-xs text-slate-600">
-            Select the single category that best matches the asset. Values shown are base-year
-            proxies automatically uprated to 2026 prices via HM Treasury GDP deflators.
+            Select the single category that best matches the asset. Values shown are indicative
+            2021–2022 CHC synthesis base-year proxies automatically uprated to 2026 prices via HM
+            Treasury GDP deflators.{' '}
+            <a
+              href="./guide/#methodology"
+              className="font-medium text-heritage-700 underline hover:text-heritage-900"
+            >
+              Read methodology &amp; source provenance
+            </a>
+            {' • '}
+            <a
+              href="https://www.gov.uk/guidance/culture-and-heritage-capital-portal"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-0.5 font-medium text-heritage-700 underline hover:text-heritage-900"
+            >
+              DCMS CHC Portal
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
           </p>
         </div>
 
