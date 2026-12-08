@@ -1,6 +1,8 @@
 # Deployment & NHLE Data Refresh Guide
 
-The CHC Grant Calculator compiles to a 100% static client-side bundle (`dist/`) with relative asset paths (`base: './'` in `vite.config.ts`), making it deployable to GitHub Pages, Netlify, Cloudflare Pages, or any static web server without a backend.
+The CHC Grant Calculator compiles to a 100% static client-side bundle in **`docs/`** (`outDir: 'docs'` and `base: './'` in `vite.config.ts`), ready to publish directly on **GitHub Pages** from the `main` branch `/docs` folder without a backend.
+
+The documentation portal (`public/guide/`) is automatically copied into `docs/guide/` on every build and served at `/guide/` off the live site.
 
 ---
 

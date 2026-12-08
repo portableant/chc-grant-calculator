@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Documentation — CHC Grant-Bid SCBA Calculator</title>
+    <style>
+      :root {
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --text: #0f172a;
+        --muted: #475569;
+        --border: #e2e8f0;
+        --accent: #92400e;
+        --accent-bg: #fffbeb;
+        --accent-border: #fde68a;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.65;
+      }
+      header {
+        background: var(--card);
+        border-bottom: 1px solid var(--border);
+        padding: 1rem 1.5rem;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
+      .header-inner {
+        max-width: 980px;
+        margin: 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+      .brand {
+        font-weight: 700;
+        font-size: 1rem;
+        color: var(--text);
+        text-decoration: none;
+      }
+      .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.45rem 0.85rem;
+        border-radius: 0.5rem;
+        background: var(--accent);
+        color: #fff;
+        font-size: 0.82rem;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .back-link:hover { background: #78350f; }
+      .layout {
+        max-width: 980px;
+        margin: 1.5rem auto 3rem;
+        padding: 0 1.25rem;
+        display: grid;
+        grid-template-columns: 220px 1fr;
+        gap: 1.5rem;
+      }
+      @media (max-width: 760px) {
+        .layout { grid-template-columns: 1fr; }
+      }
+      nav {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+      }
+      nav button {
+        text-align: left;
+        border: 1px solid transparent;
+        background: transparent;
+        padding: 0.55rem 0.85rem;
+        border-radius: 0.5rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      nav button:hover {
+        background: #f1f5f9;
+        color: var(--text);
+      }
+      nav button[aria-current="page"] {
+        background: var(--accent-bg);
+        border-color: var(--accent-border);
+        color: var(--accent);
+      }
+      article {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        padding: 1.75rem 2rem;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        min-width: 0;
+      }
+      article h1 { margin-top: 0; font-size: 1.6rem; line-height: 1.25; }
+      article h2 {
+        margin-top: 1.75rem;
+        padding-bottom: 0.35rem;
+        border-bottom: 1px solid var(--border);
+        font-size: 1.2rem;
+      }
+      article h3 { margin-top: 1.25rem; font-size: 1rem; }
+      article p, article li { font-size: 0.93rem; color: #334155; }
+      article ul, article ol { padding-left: 1.35rem; }
+      article li { margin-bottom: 0.3rem; }
+      article code {
+        background: #f1f5f9;
+        padding: 0.12rem 0.35rem;
+        border-radius: 0.3rem;
+        font-size: 0.84em;
+        color: #0f172a;
+      }
+      article pre {
+        background: #0f172a;
+        color: #f8fafc;
+        padding: 0.9rem 1rem;
+        border-radius: 0.5rem;
+        overflow-x: auto;
+        font-size: 0.82rem;
+      }
+      article pre code {
+        background: transparent;
+        color: inherit;
+        padding: 0;
+      }
+      article table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1rem 0;
+        font-size: 0.84rem;
+        display: block;
+        overflow-x: auto;
+      }
+      article th, article td {
+        border: 1px solid var(--border);
+        padding: 0.5rem 0.65rem;
+        text-align: left;
+      }
+      article th { background: #f8fafc; font-weight: 700; color: var(--text); }
+      article a { color: var(--accent); }
+      article hr { border: 0; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+      .raw-link {
+        margin-top: 1rem;
+        font-size: 0.78rem;
+        color: var(--muted);
+        padding: 0 0.85rem;
+      }
+      .raw-link a { color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="header-inner">
+        <a class="brand" href="../">CHC Grant-Bid SCBA Calculator — Documentation</a>
+        <a class="back-link" href="../">&larr; Back to Calculator</a>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside>
+        <nav aria-label="Documentation sections">
+          <button type="button" data-doc="user-guide">User Guide</button>
+          <button type="button" data-doc="methodology">Methodology &amp; Guardrails</button>
+          <button type="button" data-doc="spatial-data-and-apis">Spatial Data &amp; APIs</button>
+          <button type="button" data-doc="deployment">Deployment &amp; Data Refresh</button>
+        </nav>
+        <div class="raw-link">
+          <a id="raw-md-link" href="./user-guide.md" target="_blank" rel="noreferrer">View raw Markdown &nearr;</a>
+        </div>
+      </aside>
+
+      <article id="doc-content">
+        <p>Loading documentation…</p>
+      </article>
+    </div>
+
+    <script>
+      const DOCS = ['user-guide', 'methodology', 'spatial-data-and-apis', 'deployment'];
+      const container = document.getElementById('doc-content');
+      const rawLink = document.getElementById('raw-md-link');
+      const buttons = Array.from(document.querySelectorAll('nav button[data-doc]'));
+
+      function esc(s) {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function inlineMd(s) {
+        return esc(s)
+          .replace(/`([^`]+)`/g, '<code>$1</code>')
+          .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>')
+          .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+          .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+          .replace(/\$\$([^$]+)\$\$/g, '<code>$1</code>')
+          .replace(/\$([^$]+)\$/g, '<code>$1</code>');
+      }
+
+      function renderMarkdown(md) {
+        const lines = md.replace(/\r\n/g, '\n').split('\n');
+        let html = '';
+        let i = 0;
+
+        while (i < lines.length) {
+          const line = lines[i];
+
+          if (line.startsWith('```')) {
+            const codeLines = [];
+            i++;
+            while (i < lines.length && !lines[i].startsWith('```')) {
+              codeLines.push(lines[i++]);
+            }
+            i++;
+            html += `<pre><code>${esc(codeLines.join('\n'))}</code></pre>`;
+            continue;
+          }
+
+          if (/^---+$/.test(line.trim())) {
+            html += '<hr />';
+            i++;
+            continue;
+          }
+
+          const heading = line.match(/^(#{1,3})\s+(.*)$/);
+          if (heading) {
+            const level = heading[1].length;
+            html += `<h${level}>${inlineMd(heading[2])}</h${level}>`;
+            i++;
+            continue;
+          }
+
+          // Tables
+          if (line.includes('|') && i + 1 < lines.length && /^\s*\|?[\s:-]+\|/.test(lines[i + 1])) {
+            const parseRow = (r) =>
+              r
+                .trim()
+                .replace(/^\|/, '')
+                .replace(/\|$/, '')
+                .split('|')
+                .map((c) => c.trim());
+            const headers = parseRow(line);
+            i += 2;
+            const rows = [];
+            while (i < lines.length && lines[i].includes('|') && lines[i].trim() !== '') {
+              rows.push(parseRow(lines[i++]));
+            }
+            html += `<table><thead><tr>${headers.map((h) => `<th>${inlineMd(h)}</th>`).join('')}</tr></thead><tbody>${rows
+              .map((r) => `<tr>${r.map((c) => `<td>${inlineMd(c)}</td>`).join('')}</tr>`)
+              .join('')}</tbody></table>`;
+            continue;
+          }
+
+          // Unordered / Ordered lists
+          if (/^\s*[-*]\s+/.test(line) || /^\s*\d+\.\s+/.test(line)) {
+            const ordered = /^\s*\d+\.\s+/.test(line);
+            const tag = ordered ? 'ol' : 'ul';
+            const items = [];
+            while (
+              i < lines.length &&
+              (ordered ? /^\s*\d+\.\s+/.test(lines[i]) : /^\s*[-*]\s+/.test(lines[i]))
+            ) {
+              items.push(lines[i++].replace(/^\s*(?:[-*]|\d+\.)\s+/, ''));
+            }
+            html += `<${tag}>${items.map((item) => `<li>${inlineMd(item)}</li>`).join('')}</${tag}>`;
+            continue;
+          }
+
+          if (line.trim() === '') {
+            i++;
+            continue;
+          }
+
+          // Paragraph
+          const para = [];
+          while (
+            i < lines.length &&
+            lines[i].trim() !== '' &&
+            !lines[i].startsWith('#') &&
+            !lines[i].startsWith('```') &&
+            !/^---+$/.test(lines[i].trim()) &&
+            !/^\s*[-*]\s+/.test(lines[i]) &&
+            !/^\s*\d+\.\s+/.test(lines[i])
+          ) {
+            para.push(lines[i++]);
+          }
+          html += `<p>${inlineMd(para.join(' '))}</p>`;
+        }
+
+        return html;
+      }
+
+      async function loadDoc(docId) {
+        const id = DOCS.includes(docId) ? docId : 'user-guide';
+        buttons.forEach((btn) => {
+          btn.setAttribute('aria-current', btn.dataset.doc === id ? 'page' : 'false');
+        });
+        rawLink.href = `./${id}.md`;
+        if (location.hash !== `#${id}`) {
+          history.replaceState(null, '', `#${id}`);
+        }
+        try {
+          const res = await fetch(`./${id}.md`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const text = await res.text();
+          container.innerHTML = renderMarkdown(text);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (err) {
+          container.innerHTML = `<p>Unable to load documentation (${esc(String(err))}).</p>`;
+        }
+      }
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => loadDoc(btn.dataset.doc));
+      });
+
+      window.addEventListener('hashchange', () => {
+        loadDoc(location.hash.replace(/^#/, ''));
+      });
+
+      loadDoc(location.hash.replace(/^#/, '') || 'user-guide');
+    </script>
+  </body>
+</html>

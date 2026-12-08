@@ -65,12 +65,16 @@ npm run build
 ├── scripts/
 │   ├── convert-nhle.mjs                  # Streaming CSV -> OSGB36-to-WGS84 sharded GeoJSON converter
 │   └── convert-nhle.d.mts                # TypeScript declarations for converter utilities
-├── public/data/nhle/                     # Generated sharded GeoJSON (by-id/*.geojson), names.tsv, manifest.json
-├── docs/
-│   ├── methodology.md                    # Green Book & CHC equations, guardrails, and proxy citations
-│   ├── spatial-data-and-apis.md          # NHLE GeoJSON, Historic England Esri, postcodes.io & ONS Nomis
-│   ├── user-guide.md                     # Plain-English guide for heritage grant applicants
-│   └── deployment.md                     # Local setup, NHLE data refresh, and GitHub Pages deployment
+├── public/
+│   ├── .nojekyll                         # Prevents Jekyll interference on GitHub Pages
+│   ├── guide/                            # Documentation portal served at /guide/ on the live site
+│   │   ├── index.html                    # Interactive Markdown docs viewer
+│   │   ├── methodology.md                # Green Book & CHC equations, guardrails, and proxy citations
+│   │   ├── spatial-data-and-apis.md      # NHLE GeoJSON, Historic England Esri, postcodes.io & ONS Nomis
+│   │   ├── user-guide.md                 # Plain-English guide for heritage grant applicants
+│   │   └── deployment.md                 # Local setup, NHLE data refresh, and GitHub Pages deployment
+│   └── data/nhle/                        # Local gitignored sharded GeoJSON (by-id/*.geojson, names.tsv)
+├── docs/                                 # Production static bundle built by `npm run build` (GitHub Pages root)
 ├── src/
 │   ├── App.tsx                           # Wizard state, localStorage drafts, JSON project import/export
 │   ├── components/
@@ -99,10 +103,12 @@ npm run build
 
 ## Documentation
 
-- **[Methodology & Green Book Guardrails](docs/methodology.md)** — Core equations, discounting, WELLBY valuation, optimism bias, and CHC proxy study citations.
-- **[Spatial Data & Open APIs](docs/spatial-data-and-apis.md)** — OSGB36 → WGS84 conversion, sharded GeoJSON format, Historic England ArcGIS endpoints, `postcodes.io`, and ONS Nomis Census 2021 integration.
-- **[User Guide](docs/user-guide.md)** — Step-by-step walkthrough for preparing a grant-bid SCBA appendix.
-- **[Deployment & Data Refresh](docs/deployment.md)** — Updating `NHLE.csv`, exporting monolithic `NHLE.geojson` for QGIS, and deploying to GitHub Pages.
+Served directly off the live site at `/guide/` (source files in `public/guide/`):
+
+- **[User Guide](public/guide/user-guide.md)** — Step-by-step walkthrough for preparing a grant-bid SCBA appendix.
+- **[Methodology & Green Book Guardrails](public/guide/methodology.md)** — Core equations, discounting, WELLBY valuation, optimism bias, and CHC proxy study citations.
+- **[Spatial Data & Open APIs](public/guide/spatial-data-and-apis.md)** — OSGB36 → WGS84 conversion, sharded GeoJSON format, Historic England ArcGIS endpoints, `postcodes.io`, and ONS Nomis Census 2021 integration.
+- **[Deployment & Data Refresh](public/guide/deployment.md)** — Building into `docs/` for GitHub Pages, updating `NHLE.csv`, and exporting monolithic `NHLE.geojson` for QGIS.
 
 ---
 

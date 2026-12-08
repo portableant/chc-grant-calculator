@@ -33,6 +33,11 @@ Thumbs.db
 # TypeScript
 *.tsbuildinfo
 
+# Local NHLE CSV & generated GeoJSON shards (too large for GitHub Pages; live Esri fallback is used when omitted)
+NHLE.csv
+NHLE.geojson
+public/data/nhle/
+
 # Package manager caches
 .cache/
 .parcel-cache/

@@ -242,7 +242,13 @@ export function App() {
 
       <footer className="no-print border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
         100% client-side static appraisal tool • Built on HM Treasury Green Book &amp; DCMS/Historic
-        England CHC Benefit Transfer methodology
+        England CHC Benefit Transfer methodology •{' '}
+        <a
+          href="./guide/"
+          className="font-medium text-heritage-700 underline hover:text-heritage-900"
+        >
+          Documentation &amp; Methodology
+        </a>
       </footer>
     </div>
   );
