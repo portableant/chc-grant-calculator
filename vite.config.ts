@@ -9,25 +9,42 @@ import react from '@vitejs/plugin-react';
  * back to Historic England's live ArcGIS REST FeatureServices).
  * Set INCLUDE_NHLE_SHARDS=true if deploying to a host that bundles local shards.
  */
-function stripLargeNhleShardsForPages() {
+function prepareGitHubPagesBundle() {
   return {
-    name: 'strip-large-nhle-shards-for-pages',
+    name: 'prepare-github-pages-bundle',
     closeBundle() {
-      if (process.env.INCLUDE_NHLE_SHARDS === 'true') return;
-      const nhleOutDir = path.resolve('docs', 'data', 'nhle');
-      if (fs.existsSync(nhleOutDir)) {
-        fs.rmSync(nhleOutDir, { recursive: true, force: true });
+      // 1. Keep GitHub Pages `docs/` lightweight by omitting ~100 MB local NHLE shards
+      if (process.env.INCLUDE_NHLE_SHARDS !== 'true') {
+        const nhleOutDir = path.resolve('docs', 'data', 'nhle');
+        if (fs.existsSync(nhleOutDir)) {
+          fs.rmSync(nhleOutDir, { recursive: true, force: true });
+        }
+        const dataDir = path.resolve('docs', 'data');
+        if (fs.existsSync(dataDir) && fs.readdirSync(dataDir).length === 0) {
+          fs.rmdirSync(dataDir);
+        }
       }
-      const dataDir = path.resolve('docs', 'data');
-      if (fs.existsSync(dataDir) && fs.readdirSync(dataDir).length === 0) {
-        fs.rmdirSync(dataDir);
+
+      // 2. Strip dangling sourceMappingURL from copied maplibre-gl-worker-*.mjs to avoid DevTools 404s
+      const assetsDir = path.resolve('docs', 'assets');
+      if (fs.existsSync(assetsDir)) {
+        for (const file of fs.readdirSync(assetsDir)) {
+          if (file.startsWith('maplibre-gl-worker') && file.endsWith('.mjs')) {
+            const fullPath = path.join(assetsDir, file);
+            const content = fs.readFileSync(fullPath, 'utf8');
+            const stripped = content.replace(/\n?\/\/# sourceMappingURL=.*$/m, '');
+            if (stripped !== content) {
+              fs.writeFileSync(fullPath, stripped, 'utf8');
+            }
+          }
+        }
       }
     },
   };
 }
 
 export default defineConfig({
-  plugins: [react(), stripLargeNhleShardsForPages()],
+  plugins: [react(), prepareGitHubPagesBundle()],
   base: './',
   build: {
     outDir: 'docs',
