@@ -1,0 +1,115 @@
+import { Landmark, Check } from 'lucide-react';
+import { type ScbaOutput, formatBcr, formatGbp } from '../engine/scbaEngine';
+
+export interface StepMeta {
+  number: 1 | 2 | 3 | 4;
+  title: string;
+  shortTitle: string;
+}
+
+export const WIZARD_STEPS: readonly StepMeta[] = [
+  { number: 1, title: 'The Heritage Asset', shortTitle: 'Asset' },
+  { number: 2, title: 'What Changes?', shortTitle: 'Intervention' },
+  { number: 3, title: 'Costs & Timeframe', shortTitle: 'Costs' },
+  { number: 4, title: 'Funder-Ready Report', shortTitle: 'Report' },
+] as const;
+
+interface HeaderProps {
+  currentStep: 1 | 2 | 3 | 4;
+  onStepSelect: (step: 1 | 2 | 3 | 4) => void;
+  output: ScbaOutput;
+}
+
+export function Header({ currentStep, onStepSelect, output }: HeaderProps) {
+  const bcr = output.central.bcr;
+  const bcrTone =
+    bcr === null
+      ? 'bg-slate-100 text-slate-700 border-slate-300'
+      : bcr >= 2
+        ? 'bg-emerald-50 text-emerald-900 border-emerald-300'
+        : bcr >= 1
+          ? 'bg-amber-50 text-amber-900 border-amber-300'
+          : 'bg-rose-50 text-rose-900 border-rose-300';
+
+  return (
+    <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <div className="mx-auto max-w-5xl px-4 py-3 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-heritage-700 text-white shadow-sm">
+              <Landmark className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h1 className="text-base font-bold leading-tight text-slate-900 sm:text-lg">
+                CHC Grant-Bid SCBA Calculator
+              </h1>
+              <p className="text-xs text-slate-600">
+                HM Treasury Green Book &amp; DCMS Culture and Heritage Capital
+              </p>
+            </div>
+          </div>
+
+          {/* Live BCR Preview Pill */}
+          <div
+            className={`flex items-center gap-3 rounded-full border px-3.5 py-1.5 text-sm ${bcrTone}`}
+            aria-live="polite"
+          >
+            <div>
+              <span className="text-xs font-medium uppercase tracking-wide opacity-80">
+                Central BCR
+              </span>
+              <span className="ml-2 font-bold tabular-nums">{formatBcr(bcr)}</span>
+            </div>
+            <span className="h-4 w-px bg-current opacity-25" aria-hidden="true" />
+            <div className="hidden sm:block">
+              <span className="text-xs font-medium uppercase tracking-wide opacity-80">NPSV</span>
+              <span className="ml-1.5 font-semibold tabular-nums">
+                {formatGbp(output.central.npsv)}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* 4-Step Progress Bar */}
+        <nav aria-label="Wizard progress" className="mt-3">
+          <ol className="grid grid-cols-4 gap-2">
+            {WIZARD_STEPS.map((step) => {
+              const isCurrent = step.number === currentStep;
+              const isCompleted = step.number < currentStep;
+              return (
+                <li key={step.number}>
+                  <button
+                    type="button"
+                    onClick={() => onStepSelect(step.number)}
+                    aria-current={isCurrent ? 'step' : undefined}
+                    className={`group flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition sm:text-sm ${
+                      isCurrent
+                        ? 'border-heritage-700 bg-heritage-50 text-heritage-900 shadow-sm'
+                        : isCompleted
+                          ? 'border-heritage-200 bg-white text-heritage-800 hover:bg-heritage-50'
+                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                        isCurrent
+                          ? 'bg-heritage-700 text-white'
+                          : isCompleted
+                            ? 'bg-heritage-600 text-white'
+                            : 'bg-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {isCompleted ? <Check className="h-3.5 w-3.5" /> : step.number}
+                    </span>
+                    <span className="truncate hidden sm:inline">{step.title}</span>
+                    <span className="truncate sm:hidden">{step.shortTitle}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+      </div>
+    </header>
+  );
+}

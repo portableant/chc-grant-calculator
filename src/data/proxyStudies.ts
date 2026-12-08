@@ -1,0 +1,120 @@
+import type { DeflatorYear } from './gdpDeflators';
+
+export type AssetArchetypeId =
+  | 'place-of-worship'
+  | 'civic-high-street'
+  | 'museum-gallery'
+  | 'industrial-heritage'
+  | 'historic-park'
+  | 'archaeological-monument';
+
+export type ConfidenceTier = 'High' | 'Medium-High' | 'Medium';
+
+export interface ProxyStudy {
+  id: AssetArchetypeId;
+  name: string;
+  shortName: string;
+  description: string;
+  /** Use value Willingness-to-Pay (GBP per visit, in baseYear prices) */
+  useWtpPerVisit: number;
+  /** Non-use value Willingness-to-Pay (GBP per household per year, in baseYear prices) */
+  nonUseWtpPerHousehold: number;
+  baseYear: DeflatorYear;
+  sourceCitation: string;
+  confidenceTier: ConfidenceTier;
+  applicableCategories: string[];
+}
+
+export const PROXY_STUDIES: readonly ProxyStudy[] = [
+  {
+    id: 'place-of-worship',
+    name: 'Historic Place of Worship / Cathedral / Parish Church',
+    shortName: 'Place of Worship',
+    description:
+      'Listed parish churches, cathedrals, chapels, synagogues, mosques, and historic religious buildings.',
+    useWtpPerVisit: 7.8,
+    nonUseWtpPerHousehold: 12.4,
+    baseYear: 2022,
+    sourceCitation:
+      'DCMS / Heritage Lottery Fund & Historic England Church/Cathedral Valuation Studies (2020–2023 synthesis)',
+    confidenceTier: 'High',
+    applicableCategories: ['Parish Church', 'Cathedral', 'Chapel', 'Historic Place of Worship'],
+  },
+  {
+    id: 'civic-high-street',
+    name: 'Civic / Historic High Street & Public Building',
+    shortName: 'Civic & High Street',
+    description:
+      'Town halls, market halls, historic libraries, guildhalls, and conservation area high street buildings.',
+    useWtpPerVisit: 6.2,
+    nonUseWtpPerHousehold: 9.5,
+    baseYear: 2022,
+    sourceCitation:
+      'Historic England Heritage and the Economy / DCMS High Street Heritage Action Zone (HSHAZ) Evidence Bank',
+    confidenceTier: 'High',
+    applicableCategories: ['Town Hall', 'Market Hall', 'High Street Building', 'Civic Heritage'],
+  },
+  {
+    id: 'museum-gallery',
+    name: 'Local Museum, Gallery or Archive',
+    shortName: 'Museum / Gallery',
+    description:
+      'Accredited local museums, community heritage centres, historic art galleries, and public archives.',
+    useWtpPerVisit: 9.4,
+    nonUseWtpPerHousehold: 8.1,
+    baseYear: 2021,
+    sourceCitation:
+      'DCMS Culture and Heritage Capital Rapid Evidence Assessment (REA) – Museums & Galleries',
+    confidenceTier: 'High',
+    applicableCategories: ['Local Museum', 'Art Gallery', 'Heritage Centre', 'Archive'],
+  },
+  {
+    id: 'industrial-heritage',
+    name: 'Industrial Heritage / Historic Mill / Transport Site',
+    shortName: 'Industrial Heritage',
+    description:
+      'Historic mills, canal structures, railway heritage, beam engines, mines, and maritime infrastructure.',
+    useWtpPerVisit: 8.5,
+    nonUseWtpPerHousehold: 7.6,
+    baseYear: 2022,
+    sourceCitation: 'DCMS / Historic England Industrial Heritage Benefit Transfer Benchmarks',
+    confidenceTier: 'Medium-High',
+    applicableCategories: ['Historic Mill', 'Heritage Railway', 'Canal / Maritime', 'Industrial Site'],
+  },
+  {
+    id: 'historic-park',
+    name: 'Historic Park, Garden or Designed Landscape',
+    shortName: 'Historic Park / Garden',
+    description:
+      'Registered historic parks, botanical gardens, Victorian public parks, and designed estate landscapes.',
+    useWtpPerVisit: 4.9,
+    nonUseWtpPerHousehold: 11.2,
+    baseYear: 2022,
+    sourceCitation:
+      'Natural England / DCMS Urban & Historic Green Space Valuation Synthesis',
+    confidenceTier: 'High',
+    applicableCategories: ['Registered Park', 'Historic Garden', 'Designed Landscape', 'Public Park'],
+  },
+  {
+    id: 'archaeological-monument',
+    name: 'Archaeological Monument / Scheduled Site',
+    shortName: 'Archaeological Site',
+    description:
+      'Scheduled monuments, castles, hillforts, Roman remains, abbey ruins, and prehistoric sites.',
+    useWtpPerVisit: 6.8,
+    nonUseWtpPerHousehold: 8.9,
+    baseYear: 2021,
+    sourceCitation:
+      'Historic England Scheduled Monument & Archaeological Asset Valuation Benchmarks',
+    confidenceTier: 'Medium',
+    applicableCategories: ['Scheduled Monument', 'Ruined Castle / Abbey', 'Hillfort', 'Roman Site'],
+  },
+] as const;
+
+export function getProxyStudyById(id: AssetArchetypeId): ProxyStudy {
+  const study = PROXY_STUDIES.find((s) => s.id === id);
+  if (!study) {
+    throw new Error(`Unknown proxy study archetype: ${id}`);
+  }
+  return study;
+}
