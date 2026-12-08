@@ -267,37 +267,20 @@ export function Step1Asset({ input, onChange, onMapSnapshot }: Step1AssetProps) 
     [onChange, enrichLocationSocioeconomics],
   );
 
-  const handleSelectCandidate = async (candidate: NhleSearchCandidate) => {
-    setIsLookingUpId(true);
-    setLookupError(null);
-    try {
-      const record = await lookupNhleById(candidate.listEntry);
-      if (record) {
-        applyNhleRecord(record);
-      } else {
-        setLookupError(`NHLE List Entry ${candidate.listEntry} could not be loaded from GeoJSON.`);
-      }
-    } catch (err) {
-      setLookupError(err instanceof Error ? err.message : 'Failed to load NHLE GeoJSON record.');
-    } finally {
-      setIsLookingUpId(false);
-    }
-  };
+  const resolveAndApplyById = useCallback(
+    async (listEntry: string): Promise<boolean> => {
+      const cleaned = listEntry.trim();
+      if (!cleaned) return false;
 
-  const handleLookupByNumber = async () => {
-    const cleaned = input.nhleNumber.trim();
-    if (!cleaned) return;
-    setIsLookingUpId(true);
-    setLookupError(null);
-    try {
-      // 1. Instant lookup from local NHLE.csv GeoJSON shard
+      // 1. Instant lookup from local NHLE.csv GeoJSON shard (when available)
       const localRecord = await lookupNhleById(cleaned);
       if (localRecord) {
         applyNhleRecord(localRecord);
-        return;
+        return true;
       }
 
-      // 2. Live fallback to Historic England Esri REST (covers Scheduled Monuments, Parks & Gardens, Battlefields)
+      // 2. Live fallback to Historic England Esri REST (works on GitHub Pages without local shards
+      //    and covers Scheduled Monuments, Parks & Gardens, and Battlefields)
       const esriFeature = await lookupNhleFromEsri(cleaned);
       if (esriFeature) {
         const center = getFeatureCenter(esriFeature.geometry);
@@ -314,14 +297,45 @@ export function Step1Asset({ input, onChange, onMapSnapshot }: Step1AssetProps) 
             coordinates: center,
             hyperlink: esriFeature.properties._hyperlink,
           });
-          return;
+          return true;
         }
       }
 
-      setMatchedRecord(null);
-      setLookupError(
-        `No asset found in NHLE GeoJSON or Historic England live service for List Entry "${cleaned}".`,
-      );
+      return false;
+    },
+    [applyNhleRecord],
+  );
+
+  const handleSelectCandidate = async (candidate: NhleSearchCandidate) => {
+    setIsLookingUpId(true);
+    setLookupError(null);
+    try {
+      const resolved = await resolveAndApplyById(candidate.listEntry);
+      if (!resolved) {
+        setLookupError(
+          `NHLE List Entry ${candidate.listEntry} could not be loaded from local GeoJSON or Historic England live service.`,
+        );
+      }
+    } catch (err) {
+      setLookupError(err instanceof Error ? err.message : 'Failed to load NHLE record.');
+    } finally {
+      setIsLookingUpId(false);
+    }
+  };
+
+  const handleLookupByNumber = async () => {
+    const cleaned = input.nhleNumber.trim();
+    if (!cleaned) return;
+    setIsLookingUpId(true);
+    setLookupError(null);
+    try {
+      const resolved = await resolveAndApplyById(cleaned);
+      if (!resolved) {
+        setMatchedRecord(null);
+        setLookupError(
+          `No asset found in NHLE GeoJSON or Historic England live service for List Entry "${cleaned}".`,
+        );
+      }
     } catch (err) {
       setLookupError(err instanceof Error ? err.message : 'Failed to look up NHLE List Entry.');
     } finally {

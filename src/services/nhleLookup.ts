@@ -194,11 +194,14 @@ export async function searchNhleAssets(
   const query = rawQuery.trim();
   if (query.length < 2) return [];
 
-  // Fast path: purely numeric query of 3+ digits hits only the matching GeoJSON shard
+  // Fast path: purely numeric query of 3+ digits hits only the matching GeoJSON shard,
+  // falling back to Historic England live Esri REST when local shards aren't deployed
   if (/^\d{3,}$/.test(query)) {
     const prefix = query.slice(0, 3);
     const shard = await loadIdShard(prefix);
-    if (!shard) return [];
+    if (!shard) {
+      return searchNhleFromEsri(query, limit);
+    }
 
     const exact = shard.get(query);
     const matches: NhleSearchCandidate[] = [];
