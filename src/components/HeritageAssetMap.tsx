@@ -6,10 +6,13 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
 import {
   AlertTriangle,
+  Crosshair,
   Download,
   Layers,
   Loader2,
   MapPin,
+  Maximize2,
+  Minimize2,
   RefreshCw,
 } from 'lucide-react';
 import {
@@ -98,6 +101,7 @@ export function HeritageAssetMap({
   conservationAreaName,
   onMapSnapshot,
 }: HeritageAssetMapProps) {
+  const mapCardRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
@@ -109,12 +113,27 @@ export function HeritageAssetMap({
 
   const [mapReady, setMapReady] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [liveStatus, setLiveStatus] = useState('');
   const layersBtnRef = useRef<HTMLButtonElement>(null);
   const closeLayersBtnRef = useRef<HTMLButtonElement>(null);
   const [enabledCategories, setEnabledCategories] = useState<Set<HeritageLayerCategory>>(
     () => new Set(UNIQUE_LEGEND_CATEGORIES.map((c) => c.category)),
   );
+
+  // Sync fullscreen state & resize MapLibre canvas on enter/exit
+  useEffect(() => {
+    const handleFsChange = () => {
+      const active = document.fullscreenElement === mapCardRef.current;
+      setIsFullscreen(active);
+      window.requestAnimationFrame(() => {
+        mapRef.current?.resize();
+      });
+      setLiveStatus(active ? 'Map entered fullscreen mode.' : 'Map exited fullscreen mode.');
+    };
+    document.addEventListener('fullscreenchange', handleFsChange);
+    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+  }, []);
 
   // Manage focus & Escape dismissal for the Layers panel (WCAG 2.1.1 / 2.4.3)
   useEffect(() => {
@@ -557,6 +576,34 @@ export function HeritageAssetMap({
     layersBtnRef.current?.focus();
   };
 
+  const handleRecentre = () => {
+    if (!mapRef.current) return;
+    const targetCenter =
+      (matchedAssetFeature ? getFeatureCenter(matchedAssetFeature.geometry) : null) ??
+      coordinates;
+    if (targetCenter) {
+      mapRef.current.flyTo({ center: targetCenter, zoom: 16.2, duration: 600 });
+      setLiveStatus('Map recentred on selected heritage asset.');
+    } else {
+      mapRef.current.flyTo({ center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM, duration: 600 });
+      setLiveStatus('Map recentred on UK view.');
+    }
+  };
+
+  const handleToggleFullscreen = async () => {
+    const el = mapCardRef.current;
+    if (!el) return;
+    try {
+      if (document.fullscreenElement === el) {
+        await document.exitFullscreen();
+      } else if (typeof el.requestFullscreen === 'function') {
+        await el.requestFullscreen();
+      }
+    } catch {
+      // Ignore if fullscreen is blocked by browser permissions
+    }
+  };
+
   const handleDownloadGeoJson = () => {
     const bundle = {
       type: 'FeatureCollection',
@@ -589,7 +636,12 @@ export function HeritageAssetMap({
   }, [contextFeatures]);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div
+      ref={mapCardRef}
+      className={`overflow-hidden border border-slate-200 bg-white shadow-sm ${
+        isFullscreen ? 'flex h-screen w-screen flex-col rounded-none' : 'rounded-xl'
+      }`}
+    >
       {/* Map Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
         <div className="flex items-center gap-2">
@@ -636,6 +688,39 @@ export function HeritageAssetMap({
             Layers
           </button>
 
+          <Tooltip
+            content={coordinates ? 'Recentre map on selected asset' : 'Recentre map on UK'}
+            position="bottom"
+          >
+            <button
+              type="button"
+              onClick={handleRecentre}
+              className="inline-flex min-h-[28px] items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              <Crosshair className="h-3.5 w-3.5" aria-hidden="true" />
+              Recentre
+            </button>
+          </Tooltip>
+
+          <Tooltip
+            content={isFullscreen ? 'Exit fullscreen map' : 'Open map in fullscreen'}
+            position="bottom"
+          >
+            <button
+              type="button"
+              aria-pressed={isFullscreen}
+              onClick={() => void handleToggleFullscreen()}
+              className="inline-flex min-h-[28px] items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {isFullscreen ? 'Exit' : 'Fullscreen'}
+            </button>
+          </Tooltip>
+
           {coordinates && (
             <>
               <Tooltip content="Refresh live Historic England ArcGIS layers" position="bottom">
@@ -677,7 +762,7 @@ export function HeritageAssetMap({
       <div
         role="region"
         aria-label="Interactive heritage context map"
-        className="relative h-[340px] w-full bg-slate-100"
+        className={`relative w-full bg-slate-100 ${isFullscreen ? 'min-h-0 flex-1' : 'h-[340px]'}`}
       >
         <div ref={containerRef} className="h-full w-full" />
 
