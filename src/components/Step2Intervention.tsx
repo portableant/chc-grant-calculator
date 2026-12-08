@@ -34,7 +34,7 @@ export function Step2Intervention({
       </div>
 
       {/* Intervention Type (Marginal Alpha) */}
-      <section className="space-y-3">
+      <section data-tour="intervention" className="space-y-3">
         <h3 className="text-base font-bold text-slate-900">
           Intervention Type (Sets Marginal Factor α)
         </h3>

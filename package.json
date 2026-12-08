@@ -13,6 +13,7 @@
     "convert:nhle": "node scripts/convert-nhle.mjs"
   },
   "dependencies": {
+    "driver.js": "^1.14.0",
     "lucide-react": "^0.460.0",
     "maplibre-gl": "^6.21.0",
     "react": "^18.3.1",

@@ -37,7 +37,10 @@ export function Step3Costs({ input, output, onChange }: Step3CostsProps) {
       </div>
 
       {/* Capital & Operating Costs */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+      <section
+        data-tour="step3-costs"
+        className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4"
+      >
         <div className="flex items-center gap-2">
           <PoundSterling className="h-5 w-5 text-heritage-700" aria-hidden="true" />
           <h3 className="text-base font-bold text-slate-900">Capital &amp; Running Costs (GBP)</h3>

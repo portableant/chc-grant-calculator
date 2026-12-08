@@ -8,6 +8,7 @@ import { Step4Report } from './components/Step4Report';
 import { getCatchmentPresetById } from './data/catchmentPresets';
 import type { PinnedBaselineOption } from './engine/reportGenerator';
 import { type ScbaInput, calculateScba } from './engine/scbaEngine';
+import { startGuidedTour } from './utils/guidedTour';
 
 const DRAFT_STORAGE_KEY = 'chc-grant-calculator:draft-v1';
 
@@ -138,7 +139,12 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-      <Header currentStep={step} onStepSelect={setStep} output={output} />
+      <Header
+        currentStep={step}
+        onStepSelect={setStep}
+        onStartTour={() => startGuidedTour(setStep)}
+        output={output}
+      />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         {importError && (

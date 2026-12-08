@@ -1,4 +1,4 @@
-import { Landmark, Check } from 'lucide-react';
+import { BookOpen, Check, HelpCircle, Landmark } from 'lucide-react';
 import { type ScbaOutput, formatBcr, formatGbp } from '../engine/scbaEngine';
 
 export interface StepMeta {
@@ -17,10 +17,11 @@ export const WIZARD_STEPS: readonly StepMeta[] = [
 interface HeaderProps {
   currentStep: 1 | 2 | 3 | 4;
   onStepSelect: (step: 1 | 2 | 3 | 4) => void;
+  onStartTour: () => void;
   output: ScbaOutput;
 }
 
-export function Header({ currentStep, onStepSelect, output }: HeaderProps) {
+export function Header({ currentStep, onStepSelect, onStartTour, output }: HeaderProps) {
   const bcr = output.central.bcr;
   const bcrTone =
     bcr === null
@@ -49,23 +50,44 @@ export function Header({ currentStep, onStepSelect, output }: HeaderProps) {
             </div>
           </div>
 
-          {/* Live BCR Preview Pill */}
-          <div
-            className={`flex items-center gap-3 rounded-full border px-3.5 py-1.5 text-sm ${bcrTone}`}
-            aria-live="polite"
-          >
-            <div>
-              <span className="text-xs font-medium uppercase tracking-wide opacity-80">
-                Central BCR
-              </span>
-              <span className="ml-2 font-bold tabular-nums">{formatBcr(bcr)}</span>
-            </div>
-            <span className="h-4 w-px bg-current opacity-25" aria-hidden="true" />
-            <div className="hidden sm:block">
-              <span className="text-xs font-medium uppercase tracking-wide opacity-80">NPSV</span>
-              <span className="ml-1.5 font-semibold tabular-nums">
-                {formatGbp(output.central.npsv)}
-              </span>
+          {/* Utility Links + Live BCR Preview Pill */}
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="./guide/"
+              data-tour="guide-link"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-heritage-300 hover:bg-heritage-50 hover:text-heritage-900"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-heritage-700" aria-hidden="true" />
+              Guide
+            </a>
+
+            <button
+              type="button"
+              onClick={onStartTour}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-heritage-300 hover:bg-heritage-50 hover:text-heritage-900"
+            >
+              <HelpCircle className="h-3.5 w-3.5 text-heritage-700" aria-hidden="true" />
+              Tour
+            </button>
+
+            <div
+              data-tour="bcr-pill"
+              className={`flex items-center gap-3 rounded-full border px-3.5 py-1.5 text-sm ${bcrTone}`}
+              aria-live="polite"
+            >
+              <div>
+                <span className="text-xs font-medium uppercase tracking-wide opacity-80">
+                  Central BCR
+                </span>
+                <span className="ml-2 font-bold tabular-nums">{formatBcr(bcr)}</span>
+              </div>
+              <span className="h-4 w-px bg-current opacity-25" aria-hidden="true" />
+              <div className="hidden sm:block">
+                <span className="text-xs font-medium uppercase tracking-wide opacity-80">NPSV</span>
+                <span className="ml-1.5 font-semibold tabular-nums">
+                  {formatGbp(output.central.npsv)}
+                </span>
+              </div>
             </div>
           </div>
         </div>

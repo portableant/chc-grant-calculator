@@ -648,36 +648,38 @@ export function Step1Asset({ input, onChange, onMapSnapshot }: Step1AssetProps) 
       </section>
 
       {/* Interactive GeoJSON & Historic England ArcGIS Map (lazy-loaded) */}
-      <Suspense
-        fallback={
-          <div className="flex h-[380px] items-center justify-center rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-500 shadow-sm">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin text-heritage-700" aria-hidden="true" />
-            Loading interactive heritage map…
-          </div>
-        }
-      >
-        <HeritageAssetMap
-          coordinates={activeCoords}
-          selectedAssetName={input.assetName}
-          selectedListEntry={input.nhleNumber}
-          selectedGradeLabel={input.listingStatus}
-          selectedNgr={activeNgr}
-          contextFeatures={contextFeatures}
-          matchedAssetFeature={matchedAssetFeature}
-          isLoadingContext={isLoadingContext}
-          contextErrors={contextErrors}
-          radiusMeters={radiusMeters}
-          onRadiusChange={setRadiusMeters}
-          onRefreshContext={() => setContextVersion((v) => v + 1)}
-          onSelectFeature={handleSelectMapFeature}
-          onHeritageAtRiskDetected={harDetected}
-          conservationAreaName={conservationAreaName}
-          onMapSnapshot={onMapSnapshot}
-        />
-      </Suspense>
+      <div data-tour="heritage-map">
+        <Suspense
+          fallback={
+            <div className="flex h-[380px] items-center justify-center rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-500 shadow-sm">
+              <Loader2 className="mr-2 h-4 w-4 animate-spin text-heritage-700" aria-hidden="true" />
+              Loading interactive heritage map…
+            </div>
+          }
+        >
+          <HeritageAssetMap
+            coordinates={activeCoords}
+            selectedAssetName={input.assetName}
+            selectedListEntry={input.nhleNumber}
+            selectedGradeLabel={input.listingStatus}
+            selectedNgr={activeNgr}
+            contextFeatures={contextFeatures}
+            matchedAssetFeature={matchedAssetFeature}
+            isLoadingContext={isLoadingContext}
+            contextErrors={contextErrors}
+            radiusMeters={radiusMeters}
+            onRadiusChange={setRadiusMeters}
+            onRefreshContext={() => setContextVersion((v) => v + 1)}
+            onSelectFeature={handleSelectMapFeature}
+            onHeritageAtRiskDetected={harDetected}
+            conservationAreaName={conservationAreaName}
+            onMapSnapshot={onMapSnapshot}
+          />
+        </Suspense>
+      </div>
 
       {/* Primary Asset Archetype */}
-      <section className="space-y-3">
+      <section data-tour="archetypes" className="space-y-3">
         <div>
           <h3 className="text-base font-bold text-slate-900">Primary Asset Archetype</h3>
           <p className="text-xs text-slate-600">

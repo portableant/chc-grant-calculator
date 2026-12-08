@@ -137,7 +137,7 @@ export function Step4Report({
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div data-tour="report-actions" className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => window.print()}
