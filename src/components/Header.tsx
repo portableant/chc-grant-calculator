@@ -78,14 +78,14 @@ export function Header({ currentStep, onStepSelect, onStartTour, output }: Heade
               aria-live="polite"
             >
               <div className="flex items-baseline gap-1.5 whitespace-nowrap">
-                <span className="text-[11px] font-medium uppercase tracking-wide opacity-80 sm:text-xs">
+                <span className="text-[11px] font-semibold uppercase tracking-wide sm:text-xs">
                   Central BCR
                 </span>
                 <span className="font-bold tabular-nums">{formatBcr(bcr)}</span>
               </div>
-              <span className="hidden h-4 w-px bg-current opacity-25 sm:inline-block" aria-hidden="true" />
+              <span className="hidden h-4 w-px bg-current opacity-30 sm:inline-block" aria-hidden="true" />
               <div className="flex items-baseline gap-1.5 whitespace-nowrap">
-                <span className="text-[11px] font-medium uppercase tracking-wide opacity-80 sm:text-xs">
+                <span className="text-[11px] font-semibold uppercase tracking-wide sm:text-xs">
                   NPSV
                 </span>
                 <span className="font-semibold tabular-nums">
@@ -125,7 +125,7 @@ export function Header({ currentStep, onStepSelect, onStartTour, output }: Heade
                             : 'bg-slate-200 text-slate-700'
                       }`}
                     >
-                      {isCompleted ? <Check className="h-3.5 w-3.5" /> : step.number}
+                      {isCompleted ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : step.number}
                     </span>
                     <span className="min-w-0 break-words">{step.title}</span>
                   </button>

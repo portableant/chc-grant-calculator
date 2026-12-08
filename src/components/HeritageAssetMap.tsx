@@ -18,6 +18,7 @@ import {
   type HeritageLayerCategory,
   getFeatureCenter,
 } from '../services/historicEnglandEsri';
+import { Tooltip } from './Tooltip';
 
 interface HeritageAssetMapProps {
   /** WGS84 [lon, lat] center for the selected asset or postcode */
@@ -103,9 +104,36 @@ export function HeritageAssetMap({
 
   const [mapReady, setMapReady] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
+  const [liveStatus, setLiveStatus] = useState('');
+  const layersBtnRef = useRef<HTMLButtonElement>(null);
+  const closeLayersBtnRef = useRef<HTMLButtonElement>(null);
   const [enabledCategories, setEnabledCategories] = useState<Set<HeritageLayerCategory>>(
     () => new Set(UNIQUE_LEGEND_CATEGORIES.map((c) => c.category)),
   );
+
+  // Manage focus & Escape dismissal for the Layers panel (WCAG 2.1.1 / 2.4.3)
+  useEffect(() => {
+    if (!legendOpen) return;
+    closeLayersBtnRef.current?.focus();
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setLegendOpen(false);
+        layersBtnRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [legendOpen]);
+
+  // Announce completed context loads politely without spamming during drags
+  useEffect(() => {
+    if (isLoadingContext || !coordinates) return;
+    const parts = [`Loaded ${contextFeatures.length} Historic England features within ${radiusMeters} metres.`];
+    if (conservationAreaName) parts.push(`Inside ${conservationAreaName} Conservation Area.`);
+    if (onHeritageAtRiskDetected) parts.push('Heritage at Risk 2026 entry detected.');
+    setLiveStatus(parts.join(' '));
+  }, [isLoadingContext, contextFeatures.length, radiusMeters, conservationAreaName, onHeritageAtRiskDetected, coordinates]);
 
   // Build visible GeoJSON FeatureCollections
   const { contextGeoJson, markerGeoJson, selectedGeoJson } = useMemo(() => {
@@ -506,13 +534,20 @@ export function HeritageAssetMap({
   const toggleCategory = (category: HeritageLayerCategory) => {
     setEnabledCategories((prev) => {
       const next = new Set(prev);
-      if (next.has(category)) {
+      const turningOff = next.has(category);
+      if (turningOff) {
         next.delete(category);
       } else {
         next.add(category);
       }
+      setLiveStatus(`${category} layer ${turningOff ? 'hidden' : 'shown'}.`);
       return next;
     });
+  };
+
+  const closeLayersPanel = () => {
+    setLegendOpen(false);
+    layersBtnRef.current?.focus();
   };
 
   const handleDownloadGeoJson = () => {
@@ -564,12 +599,17 @@ export function HeritageAssetMap({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
+          <label className="inline-flex min-h-[28px] items-center gap-1.5 text-xs font-medium text-slate-700">
             Radius:
             <select
+              aria-label="Heritage context search radius"
               value={radiusMeters}
-              onChange={(e) => onRadiusChange(Number(e.target.value))}
-              className="rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-800"
+              onChange={(e) => {
+                const nextRadius = Number(e.target.value);
+                onRadiusChange(nextRadius);
+                setLiveStatus(`Context search radius set to ${nextRadius} metres.`);
+              }}
+              className="min-h-[28px] rounded border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800"
             >
               <option value={100}>100 m</option>
               <option value={250}>250 m</option>
@@ -578,46 +618,60 @@ export function HeritageAssetMap({
           </label>
 
           <button
+            ref={layersBtnRef}
             type="button"
+            aria-expanded={legendOpen}
+            aria-controls="heritage-layers-panel"
             onClick={() => setLegendOpen((o) => !o)}
-            className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+            className="inline-flex min-h-[28px] items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
           >
-            <Layers className="h-3 w-3" aria-hidden="true" />
+            <Layers className="h-3.5 w-3.5" aria-hidden="true" />
             Layers
           </button>
 
           {coordinates && (
             <>
-              <button
-                type="button"
-                onClick={onRefreshContext}
-                disabled={isLoadingContext}
-                title="Refresh live Historic England layers"
-                className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
-              >
-                <RefreshCw
-                  className={`h-3 w-3 ${isLoadingContext ? 'animate-spin' : ''}`}
-                  aria-hidden="true"
-                />
-                Refresh
-              </button>
+              <Tooltip content="Refresh live Historic England ArcGIS layers" position="bottom">
+                <button
+                  type="button"
+                  onClick={onRefreshContext}
+                  disabled={isLoadingContext}
+                  className="inline-flex min-h-[28px] items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${isLoadingContext ? 'animate-spin' : ''}`}
+                    aria-hidden="true"
+                  />
+                  Refresh
+                </button>
+              </Tooltip>
 
-              <button
-                type="button"
-                onClick={handleDownloadGeoJson}
-                title="Download GeoJSON bundle for QGIS or grant appendix"
-                className="inline-flex items-center gap-1 rounded border border-heritage-700 bg-heritage-50 px-2 py-1 text-[11px] font-semibold text-heritage-800 hover:bg-heritage-100"
-              >
-                <Download className="h-3 w-3" aria-hidden="true" />
-                GeoJSON
-              </button>
+              <Tooltip content="Download GeoJSON bundle for QGIS or grant appendix" position="bottom">
+                <button
+                  type="button"
+                  onClick={handleDownloadGeoJson}
+                  className="inline-flex min-h-[28px] items-center gap-1.5 rounded border border-heritage-700 bg-heritage-50 px-2.5 py-1 text-xs font-semibold text-heritage-800 hover:bg-heritage-100"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  GeoJSON
+                </button>
+              </Tooltip>
             </>
           )}
         </div>
       </div>
 
+      {/* Polite live region for map status & layer toggle announcements */}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {liveStatus}
+      </div>
+
       {/* Map Canvas + Floating Layer Key */}
-      <div className="relative h-[340px] w-full bg-slate-100">
+      <div
+        role="region"
+        aria-label="Interactive heritage context map"
+        className="relative h-[340px] w-full bg-slate-100"
+      >
         <div ref={containerRef} className="h-full w-full" />
 
         {!coordinates && (
@@ -630,57 +684,64 @@ export function HeritageAssetMap({
         )}
 
         {legendOpen && (
-          <div className="absolute right-2.5 top-24 z-10 w-56 rounded-lg border border-slate-200 bg-white/95 p-2.5 text-xs shadow-lg backdrop-blur-sm">
+          <div
+            id="heritage-layers-panel"
+            role="region"
+            aria-label="Heritage map layers"
+            className="absolute right-2.5 top-24 z-10 w-60 rounded-lg border border-slate-200 bg-white/95 p-3 text-xs shadow-lg backdrop-blur-sm"
+          >
             <div className="mb-1.5 flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
                 Heritage Layers
               </span>
               <button
+                ref={closeLayersBtnRef}
                 type="button"
-                onClick={() => setLegendOpen(false)}
-                className="text-[11px] font-semibold text-heritage-700 hover:text-heritage-900"
+                onClick={closeLayersPanel}
+                className="inline-flex min-h-[28px] min-w-[28px] items-center justify-center rounded px-2 text-xs font-semibold text-heritage-800 hover:bg-heritage-50 hover:text-heritage-950"
               >
                 Hide
               </button>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               {UNIQUE_LEGEND_CATEGORIES.map(({ category, color }) => {
                 const count = categoryCounts.get(category) ?? 0;
                 return (
                   <label
                     key={category}
-                    className="flex cursor-pointer items-center justify-between gap-1.5 rounded px-1 py-0.5 hover:bg-slate-50"
+                    className="flex min-h-[28px] cursor-pointer items-center justify-between gap-1.5 rounded px-1.5 py-1 hover:bg-slate-50"
                   >
-                    <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="flex min-w-0 items-center gap-2">
                       <input
                         type="checkbox"
                         checked={enabledCategories.has(category)}
                         onChange={() => toggleCategory(category)}
-                        className="h-3 w-3 rounded border-slate-300 text-heritage-700"
+                        className="h-4 w-4 rounded border-slate-400 text-heritage-700"
                       />
                       <span
                         className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-white shadow-sm"
                         style={{ backgroundColor: color }}
+                        aria-hidden="true"
                       />
-                      <span className="truncate text-[11px] text-slate-700">{category}</span>
+                      <span className="truncate text-xs text-slate-800">{category}</span>
                     </span>
                     {count > 0 && (
-                      <span className="text-[10px] font-semibold text-slate-500">{count}</span>
+                      <span className="text-[11px] font-semibold text-slate-600">{count}</span>
                     )}
                   </label>
                 );
               })}
             </div>
-            <div className="mt-2 flex items-center gap-2 border-t border-slate-200 pt-1.5 text-[10px] text-slate-600">
+            <div className="mt-2 flex items-center gap-2 border-t border-slate-200 pt-1.5 text-[11px] text-slate-700">
               <span className="font-semibold">Grades:</span>
               <span className="inline-flex items-center gap-0.5">
-                <span className="inline-block h-2 w-2 rounded-full bg-[#9333ea]" />I
+                <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#9333ea]" aria-hidden="true" />I
               </span>
               <span className="inline-flex items-center gap-0.5">
-                <span className="inline-block h-2 w-2 rounded-full bg-[#ea580c]" />II*
+                <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#ea580c]" aria-hidden="true" />II*
               </span>
               <span className="inline-flex items-center gap-0.5">
-                <span className="inline-block h-2 w-2 rounded-full bg-[#d97706]" />II
+                <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#d97706]" aria-hidden="true" />II
               </span>
             </div>
           </div>
@@ -689,7 +750,7 @@ export function HeritageAssetMap({
 
       {/* Live Context Summary Footer */}
       {coordinates && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/70 px-4 py-2 text-[11px] text-slate-600">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/70 px-4 py-2 text-xs text-slate-700">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span>
               <strong>{contextFeatures.length}</strong> Historic England features within{' '}
@@ -702,15 +763,24 @@ export function HeritageAssetMap({
             )}
             {onHeritageAtRiskDetected && (
               <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 font-semibold text-rose-900">
-                <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                 Heritage at Risk 2026 entry detected
               </span>
             )}
           </div>
           {contextErrors.length > 0 && (
-            <span className="text-amber-700" title={contextErrors.map((e) => `${e.layer}: ${e.message}`).join('\n')}>
-              {contextErrors.length} live layer{contextErrors.length > 1 ? 's' : ''} unavailable (showing local GeoJSON)
-            </span>
+            <Tooltip
+              content={contextErrors.map((e) => `${e.layer}: ${e.message}`).join(' • ')}
+              position="top"
+            >
+              <button
+                type="button"
+                className="min-h-[28px] rounded px-1.5 text-xs font-medium text-amber-800 underline hover:bg-amber-50"
+              >
+                {contextErrors.length} live layer{contextErrors.length > 1 ? 's' : ''} unavailable
+                (showing local GeoJSON)
+              </button>
+            </Tooltip>
           )}
         </div>
       )}

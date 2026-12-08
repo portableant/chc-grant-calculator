@@ -29,6 +29,7 @@ import {
   lookupNhleById,
   searchNhleAssets,
 } from '../services/nhleLookup';
+import { Tooltip } from './Tooltip';
 
 const HeritageAssetMap = lazy(() =>
   import('./HeritageAssetMap').then((m) => ({ default: m.HeritageAssetMap })),
@@ -60,6 +61,7 @@ export function Step1Asset({ input, onChange, onMapSnapshot }: Step1AssetProps) 
   const [isLookingUpId, setIsLookingUpId] = useState(false);
   const [isLocatingPostcode, setIsLocatingPostcode] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [activeOptionIdx, setActiveOptionIdx] = useState(-1);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [matchedRecord, setMatchedRecord] = useState<NhleAssetRecord | null>(null);
 
@@ -163,6 +165,7 @@ export function Step1Asset({ input, onChange, onMapSnapshot }: Step1AssetProps) 
         const results = await searchNhleAssets(trimmed, 12);
         if (!cancelled) {
           setSearchResults(results);
+          setActiveOptionIdx(-1);
           setDropdownOpen(true);
         }
       } catch (err) {
@@ -418,23 +421,57 @@ export function Step1Asset({ input, onChange, onMapSnapshot }: Step1AssetProps) 
             <input
               id="nhleSearch"
               type="text"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={dropdownOpen && searchQuery.trim().length >= 3}
+              aria-controls="nhle-search-listbox"
+              aria-activedescendant={
+                dropdownOpen && activeOptionIdx >= 0 && searchResults[activeOptionIdx]
+                  ? `nhle-option-${searchResults[activeOptionIdx].listEntry}`
+                  : undefined
+              }
               value={searchQuery}
               onFocus={() => {
                 if (searchResults.length > 0) setDropdownOpen(true);
               }}
               onKeyDown={(e) => {
-                if (e.key === 'Escape') setDropdownOpen(false);
+                if (e.key === 'Escape') {
+                  setDropdownOpen(false);
+                  setActiveOptionIdx(-1);
+                } else if (e.key === 'ArrowDown' && searchResults.length > 0) {
+                  e.preventDefault();
+                  setDropdownOpen(true);
+                  setActiveOptionIdx((idx) => (idx + 1) % searchResults.length);
+                } else if (e.key === 'ArrowUp' && searchResults.length > 0) {
+                  e.preventDefault();
+                  setDropdownOpen(true);
+                  setActiveOptionIdx((idx) => (idx <= 0 ? searchResults.length - 1 : idx - 1));
+                } else if (
+                  e.key === 'Enter' &&
+                  dropdownOpen &&
+                  activeOptionIdx >= 0 &&
+                  searchResults[activeOptionIdx]
+                ) {
+                  e.preventDefault();
+                  void handleSelectCandidate(searchResults[activeOptionIdx]);
+                }
               }}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="e.g. York Minster, St Mary's Church, 1257242, or SE 59422"
-              className="w-full rounded-lg border border-slate-300 bg-slate-50/60 py-2 pl-9 pr-9 text-sm text-slate-900 shadow-sm focus:border-heritage-600 focus:bg-white"
+              className="w-full rounded-lg border border-slate-300 bg-slate-50/60 py-2 pl-9 pr-10 text-sm text-slate-900 shadow-sm focus:border-heritage-600 focus:bg-white"
               autoComplete="off"
             />
             {(isSearching || isLookingUpId) && (
-              <Loader2
-                className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-heritage-700"
-                aria-label="Searching NHLE"
-              />
+              <span
+                role="status"
+                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"
+              >
+                <Loader2
+                  className="h-4 w-4 animate-spin text-heritage-700"
+                  aria-hidden="true"
+                />
+                <span className="sr-only">Searching NHLE</span>
+              </span>
             )}
             {!isSearching && !isLookingUpId && searchQuery && (
               <button
@@ -442,10 +479,11 @@ export function Step1Asset({ input, onChange, onMapSnapshot }: Step1AssetProps) 
                 onClick={() => {
                   setSearchQuery('');
                   setSearchResults([]);
+                  setActiveOptionIdx(-1);
                   setDropdownOpen(false);
                 }}
                 aria-label="Clear NHLE search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+                className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-slate-500 hover:bg-slate-200 hover:text-slate-800"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -456,31 +494,43 @@ export function Step1Asset({ input, onChange, onMapSnapshot }: Step1AssetProps) 
           {dropdownOpen && searchQuery.trim().length >= 3 && (
             <div className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg">
               {searchResults.length === 0 && !isSearching ? (
-                <div className="px-4 py-3 text-xs text-slate-500">
+                <div role="status" className="px-4 py-3 text-xs text-slate-600">
                   No matching NHLE listed buildings found for &ldquo;{searchQuery.trim()}&rdquo;.
                 </div>
               ) : (
-                <ul role="listbox" aria-label="NHLE search results" className="divide-y divide-slate-100">
-                  {searchResults.map((item) => (
-                    <li key={item.listEntry}>
-                      <button
-                        type="button"
-                        onClick={() => handleSelectCandidate(item)}
-                        className="flex w-full items-start justify-between gap-3 px-4 py-2.5 text-left hover:bg-heritage-50"
+                <ul
+                  id="nhle-search-listbox"
+                  role="listbox"
+                  aria-label="NHLE search results"
+                  className="divide-y divide-slate-100"
+                >
+                  {searchResults.map((item, idx) => {
+                    const isActive = idx === activeOptionIdx;
+                    return (
+                      <li
+                        key={item.listEntry}
+                        id={`nhle-option-${item.listEntry}`}
+                        role="option"
+                        aria-selected={isActive}
+                        onMouseEnter={() => setActiveOptionIdx(idx)}
+                        onClick={() => void handleSelectCandidate(item)}
+                        className={`flex cursor-pointer items-start justify-between gap-3 px-4 py-2.5 text-left ${
+                          isActive ? 'bg-heritage-50' : 'hover:bg-heritage-50'
+                        }`}
                       >
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium text-slate-900">{item.name}</p>
-                          <p className="mt-0.5 text-xs text-slate-500">
+                          <p className="mt-0.5 text-xs text-slate-600">
                             NHLE #{item.listEntry}
                             {item.ngr ? ` • NGR ${item.ngr}` : ''}
                           </p>
                         </div>
-                        <span className="shrink-0 rounded-full bg-heritage-100 px-2 py-0.5 text-[11px] font-semibold text-heritage-800">
+                        <span className="shrink-0 rounded-full bg-heritage-100 px-2 py-0.5 text-[11px] font-semibold text-heritage-900">
                           {item.listingStatus}
                         </span>
-                      </button>
-                    </li>
-                  ))}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>
@@ -553,19 +603,21 @@ export function Step1Asset({ input, onChange, onMapSnapshot }: Step1AssetProps) 
               placeholder="e.g. YO1 7EP"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-heritage-600"
             />
-            <button
-              type="button"
-              onClick={() => void handleLocatePostcode()}
-              disabled={isLocatingPostcode || input.postcode.trim().length < 3}
-              title="Locate postcode on map and query Historic England layers"
-              className="inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isLocatingPostcode ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              ) : (
-                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-            </button>
+            <Tooltip content="Locate postcode on map and query Historic England layers">
+              <button
+                type="button"
+                aria-label="Locate postcode on map"
+                onClick={() => void handleLocatePostcode()}
+                disabled={isLocatingPostcode || input.postcode.trim().length < 3}
+                className="inline-flex min-h-[38px] min-w-[38px] shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isLocatingPostcode ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <MapPin className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            </Tooltip>
           </div>
         </div>
 

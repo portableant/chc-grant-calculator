@@ -44,6 +44,7 @@ export function Step4Report({
 }: Step4ReportProps) {
   const [funder, setFunder] = useState<FunderProfileId>('nlhf');
   const [copied, setCopied] = useState(false);
+  const [statusMessage, setStatusMessage] = useState('');
 
   const narrative = generateFunderNarrative(input, output, funder);
   const { central, conservative, optimistic, auditTrail } = output;
@@ -58,6 +59,7 @@ export function Step4Report({
     try {
       await navigator.clipboard.writeText(narrative);
       setCopied(true);
+      setStatusMessage('Executive narrative copied to clipboard.');
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       // Fallback for restricted clipboard environments
@@ -68,6 +70,7 @@ export function Step4Report({
       document.execCommand('copy');
       document.body.removeChild(textarea);
       setCopied(true);
+      setStatusMessage('Executive narrative copied to clipboard.');
       window.setTimeout(() => setCopied(false), 2000);
     }
   };
@@ -100,6 +103,7 @@ export function Step4Report({
       npsv: central.npsv,
       bcr: central.bcr,
     });
+    setStatusMessage('Current scenario pinned as Green Book baseline option.');
   };
 
   const sc = input.spatialContext;
@@ -116,6 +120,9 @@ export function Step4Report({
 
   return (
     <div className="space-y-6">
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {statusMessage}
+      </div>
       {/* Print-only title header */}
       <div className="hidden print-only border-b border-slate-300 pb-3">
         <h1 className="text-xl font-bold text-slate-900">
@@ -248,21 +255,22 @@ export function Step4Report({
               <span>Discounted Social Benefits (PV_B)</span>
               <span className="tabular-nums">{formatGbp(central.pvBenefits)}</span>
             </div>
-            <div className="flex h-7 w-full overflow-hidden rounded-lg bg-slate-100">
+            <div
+              role="img"
+              aria-label={`Discounted Social Benefits breakdown: Use Value ${formatGbp(central.pvUseBenefits)}, Non-Use Value ${formatGbp(central.pvNonUseBenefits)}, Wellbeing ${formatGbp(central.pvWellbeingBenefits)}`}
+              className="flex h-7 w-full overflow-hidden rounded-lg bg-slate-100"
+            >
               <div
                 style={{ width: `${usePct}%` }}
                 className="bg-heritage-700 transition-all"
-                title={`Use Value: ${formatGbp(central.pvUseBenefits)}`}
               />
               <div
                 style={{ width: `${nonUsePct}%` }}
                 className="bg-sky-600 transition-all"
-                title={`Non-Use Value: ${formatGbp(central.pvNonUseBenefits)}`}
               />
               <div
                 style={{ width: `${wellbyPct}%` }}
                 className="bg-amber-500 transition-all"
-                title={`Wellbeing (WELLBY): ${formatGbp(central.pvWellbeingBenefits)}`}
               />
             </div>
           </div>
@@ -272,11 +280,14 @@ export function Step4Report({
               <span>Discounted Costs (PV_C, incl. +10% Optimism Bias)</span>
               <span className="tabular-nums">{formatGbp(central.pvCosts)}</span>
             </div>
-            <div className="flex h-7 w-full overflow-hidden rounded-lg bg-slate-100">
+            <div
+              role="img"
+              aria-label={`Discounted Costs: ${formatGbp(central.pvCosts)}`}
+              className="flex h-7 w-full overflow-hidden rounded-lg bg-slate-100"
+            >
               <div
                 style={{ width: `${costPct}%` }}
                 className="bg-slate-600 transition-all"
-                title={`Discounted Costs: ${formatGbp(central.pvCosts)}`}
               />
             </div>
           </div>
@@ -284,19 +295,19 @@ export function Step4Report({
 
         <div className="flex flex-wrap gap-4 pt-1 text-xs text-slate-700">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-sm bg-heritage-700" />
+            <span className="h-3 w-3 rounded-sm bg-heritage-700" aria-hidden="true" />
             Use Value: <strong>{formatGbp(central.pvUseBenefits)}</strong>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-sm bg-sky-600" />
+            <span className="h-3 w-3 rounded-sm bg-sky-600" aria-hidden="true" />
             Non-Use Value: <strong>{formatGbp(central.pvNonUseBenefits)}</strong>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-sm bg-amber-500" />
+            <span className="h-3 w-3 rounded-sm bg-amber-500" aria-hidden="true" />
             Wellbeing (WELLBY): <strong>{formatGbp(central.pvWellbeingBenefits)}</strong>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-sm bg-slate-600" />
+            <span className="h-3 w-3 rounded-sm bg-slate-600" aria-hidden="true" />
             Discounted Costs: <strong>{formatGbp(central.pvCosts)}</strong>
           </span>
         </div>
@@ -309,27 +320,57 @@ export function Step4Report({
             <FileText className="h-5 w-5 text-heritage-700" aria-hidden="true" />
             <h3 className="text-base font-bold text-slate-900">Funder-Tailored Executive Narrative</h3>
           </div>
-          <div className="no-print flex flex-wrap gap-1.5" role="tablist" aria-label="Funder profile">
-            {FUNDER_PROFILES.map((profile) => (
-              <button
-                key={profile.id}
-                type="button"
-                role="tab"
-                aria-selected={funder === profile.id}
-                onClick={() => setFunder(profile.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  funder === profile.id
-                    ? 'bg-heritage-700 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                {profile.shortName}
-              </button>
-            ))}
+          <div
+            className="no-print flex flex-wrap gap-1.5"
+            role="tablist"
+            aria-label="Funder profile"
+            onKeyDown={(e) => {
+              const idx = FUNDER_PROFILES.findIndex((p) => p.id === funder);
+              if (idx < 0) return;
+              let nextIdx = idx;
+              if (e.key === 'ArrowRight') nextIdx = (idx + 1) % FUNDER_PROFILES.length;
+              else if (e.key === 'ArrowLeft')
+                nextIdx = (idx - 1 + FUNDER_PROFILES.length) % FUNDER_PROFILES.length;
+              else if (e.key === 'Home') nextIdx = 0;
+              else if (e.key === 'End') nextIdx = FUNDER_PROFILES.length - 1;
+              else return;
+              e.preventDefault();
+              const nextProfile = FUNDER_PROFILES[nextIdx];
+              setFunder(nextProfile.id);
+              document.getElementById(`funder-tab-${nextProfile.id}`)?.focus();
+            }}
+          >
+            {FUNDER_PROFILES.map((profile) => {
+              const selected = funder === profile.id;
+              return (
+                <button
+                  key={profile.id}
+                  id={`funder-tab-${profile.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls="funder-narrative-panel"
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => setFunder(profile.id)}
+                  className={`min-h-[32px] rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    selected
+                      ? 'bg-heritage-700 text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {profile.shortName}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-800 whitespace-pre-line">
+        <div
+          id="funder-narrative-panel"
+          role="tabpanel"
+          aria-labelledby={`funder-tab-${funder}`}
+          className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-800 whitespace-pre-line"
+        >
           {narrative}
         </div>
       </section>
