@@ -1,6 +1,7 @@
 import { AlertTriangle, Building2, Compass, Info, Users } from 'lucide-react';
 import { CATCHMENT_PRESETS, getCatchmentPresetById } from '../data/catchmentPresets';
 import { INTERVENTION_OPTIONS, type ScbaInput } from '../engine/scbaEngine';
+import { NumberInput } from './NumberInput';
 
 interface Step2InterventionProps {
   input: ScbaInput;
@@ -83,15 +84,12 @@ export function Step2Intervention({
             <label htmlFor="currentVisits" className="block text-sm font-semibold text-slate-800">
               Current Annual Visits
             </label>
-            <input
+            <NumberInput
               id="currentVisits"
-              type="number"
               min={0}
               step={500}
               value={input.currentAnnualVisits}
-              onChange={(e) =>
-                onChange({ currentAnnualVisits: Math.max(0, Number(e.target.value) || 0) })
-              }
+              onValueChange={(val) => onChange({ currentAnnualVisits: val })}
               className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums text-slate-900 shadow-sm"
             />
           </div>
@@ -100,15 +98,12 @@ export function Step2Intervention({
             <label htmlFor="projectedVisits" className="block text-sm font-semibold text-slate-800">
               Projected Annual Visits
             </label>
-            <input
+            <NumberInput
               id="projectedVisits"
-              type="number"
               min={0}
               step={500}
               value={input.projectedAnnualVisits}
-              onChange={(e) =>
-                onChange({ projectedAnnualVisits: Math.max(0, Number(e.target.value) || 0) })
-              }
+              onValueChange={(val) => onChange({ projectedAnnualVisits: val })}
               className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums text-slate-900 shadow-sm"
             />
           </div>
@@ -117,15 +112,12 @@ export function Step2Intervention({
             <label htmlFor="participants" className="block text-sm font-semibold text-slate-800">
               Regular Participants / Volunteers
             </label>
-            <input
+            <NumberInput
               id="participants"
-              type="number"
               min={0}
               step={5}
               value={input.activeRegularParticipants}
-              onChange={(e) =>
-                onChange({ activeRegularParticipants: Math.max(0, Number(e.target.value) || 0) })
-              }
+              onValueChange={(val) => onChange({ activeRegularParticipants: val })}
               className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums text-slate-900 shadow-sm"
             />
             <p className="mt-1 text-xs text-slate-500">
@@ -196,15 +188,12 @@ export function Step2Intervention({
             <label htmlFor="catchmentHouseholds" className="block text-sm font-semibold text-slate-800">
               Catchment Households (Editable)
             </label>
-            <input
+            <NumberInput
               id="catchmentHouseholds"
-              type="number"
               min={0}
               step={500}
               value={input.catchmentHouseholds}
-              onChange={(e) =>
-                onChange({ catchmentHouseholds: Math.max(0, Number(e.target.value) || 0) })
-              }
+              onValueChange={(val) => onChange({ catchmentHouseholds: val })}
               className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums text-slate-900 shadow-sm"
             />
             <p className="mt-1.5 text-xs text-slate-500">

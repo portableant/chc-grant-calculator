@@ -5,6 +5,7 @@ import {
   type ScbaOutput,
   formatGbp,
 } from '../engine/scbaEngine';
+import { NumberInput } from './NumberInput';
 
 interface Step3CostsProps {
   input: ScbaInput;
@@ -51,13 +52,12 @@ export function Step3Costs({ input, output, onChange }: Step3CostsProps) {
             <label htmlFor="capexGbp" className="block text-sm font-semibold text-slate-800">
               Total Capital Cost — CapEx (£, Year 0)
             </label>
-            <input
+            <NumberInput
               id="capexGbp"
-              type="number"
               min={0}
               step={10000}
               value={input.capexGbp}
-              onChange={(e) => onChange({ capexGbp: Math.max(0, Number(e.target.value) || 0) })}
+              onValueChange={(val) => onChange({ capexGbp: val })}
               className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums text-slate-900 shadow-sm"
             />
             <p className="mt-1 text-xs text-slate-500">
@@ -69,15 +69,12 @@ export function Step3Costs({ input, output, onChange }: Step3CostsProps) {
             <label htmlFor="annualOpexGbp" className="block text-sm font-semibold text-slate-800">
               Ongoing Annual Maintenance / OpEx Change (£/yr)
             </label>
-            <input
+            <NumberInput
               id="annualOpexGbp"
-              type="number"
               min={0}
               step={500}
               value={input.annualOpexGbp}
-              onChange={(e) =>
-                onChange({ annualOpexGbp: Math.max(0, Number(e.target.value) || 0) })
-              }
+              onValueChange={(val) => onChange({ annualOpexGbp: val })}
               className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums text-slate-900 shadow-sm"
             />
             <p className="mt-1 text-xs text-slate-500">
@@ -142,15 +139,12 @@ export function Step3Costs({ input, output, onChange }: Step3CostsProps) {
             <label htmlFor="volGeneral" className="block text-sm font-semibold text-slate-800">
               General Volunteer Hours
             </label>
-            <input
+            <NumberInput
               id="volGeneral"
-              type="number"
               min={0}
               step={15}
               value={input.volunteerHoursGeneral}
-              onChange={(e) =>
-                onChange({ volunteerHoursGeneral: Math.max(0, Number(e.target.value) || 0) })
-              }
+              onValueChange={(val) => onChange({ volunteerHoursGeneral: val })}
               className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums text-slate-900 shadow-sm"
             />
             <p className="mt-1 text-xs text-slate-500">
@@ -162,15 +156,12 @@ export function Step3Costs({ input, output, onChange }: Step3CostsProps) {
             <label htmlFor="volSkilled" className="block text-sm font-semibold text-slate-800">
               Skilled Volunteer Hours
             </label>
-            <input
+            <NumberInput
               id="volSkilled"
-              type="number"
               min={0}
               step={15}
               value={input.volunteerHoursSkilled}
-              onChange={(e) =>
-                onChange({ volunteerHoursSkilled: Math.max(0, Number(e.target.value) || 0) })
-              }
+              onValueChange={(val) => onChange({ volunteerHoursSkilled: val })}
               className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums text-slate-900 shadow-sm"
             />
             <p className="mt-1 text-xs text-slate-500">
@@ -182,15 +173,12 @@ export function Step3Costs({ input, output, onChange }: Step3CostsProps) {
             <label htmlFor="volProf" className="block text-sm font-semibold text-slate-800">
               Professional Volunteer Hours
             </label>
-            <input
+            <NumberInput
               id="volProf"
-              type="number"
               min={0}
               step={7.5}
               value={input.volunteerHoursProfessional}
-              onChange={(e) =>
-                onChange({ volunteerHoursProfessional: Math.max(0, Number(e.target.value) || 0) })
-              }
+              onValueChange={(val) => onChange({ volunteerHoursProfessional: val })}
               className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums text-slate-900 shadow-sm"
             />
             <p className="mt-1 text-xs text-slate-500">
