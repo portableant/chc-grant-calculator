@@ -92,8 +92,10 @@ export function Step1Asset({
   const [harDetected, setHarDetected] = useState(false);
   const [conservationAreaName, setConservationAreaName] = useState<string | null>(null);
   const [contextVersion, setContextVersion] = useState(0);
+  const [dismissedNearbyNhle, setDismissedNearbyNhle] = useState(false);
 
   const searchContainerRef = useRef<HTMLDivElement>(null);
+  const archetypesSectionRef = useRef<HTMLElement>(null);
   const lastAutoLookupRef = useRef<string | null>(null);
   const lastAutoPostcodeRef = useRef<string | null>(null);
 
@@ -209,6 +211,7 @@ export function Step1Asset({
   // Query Historic England Esri REST endpoints whenever coordinates or radius change
   useEffect(() => {
     if (!activeCoords) return;
+    setDismissedNearbyNhle(false);
     let cancelled = false;
     setIsLoadingContext(true);
 
@@ -816,6 +819,7 @@ export function Step1Asset({
         </Suspense>
 
         {!input.nhleNumber.trim() &&
+          !dismissedNearbyNhle &&
           contextFeatures.some(
             (f) =>
               Boolean(f.properties._listEntry) &&
@@ -825,11 +829,30 @@ export function Step1Asset({
             <div className="mt-2.5 rounded-lg border border-heritage-200 bg-heritage-50/70 px-3.5 py-2.5 text-xs text-slate-800">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold text-heritage-950">
-                  Nearby NHLE designations within {radiusMeters} m (click to select):
+                  Nearby NHLE designations within {radiusMeters} m (optional — click to select if
+                  listed):
                 </span>
-                <span className="text-[11px] text-slate-600">
-                  or click any marker directly on the map
-                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDismissedNearbyNhle(true);
+                    onChange({
+                      listingStatus: 'Locally Listed / Unlisted',
+                      primaryArchetypeId: 'custom-other',
+                      customArchetype: input.customArchetype ?? {
+                        ...DEFAULT_CUSTOM_ARCHETYPE,
+                        label: input.assetName.trim(),
+                      },
+                    });
+                    archetypesSectionRef.current?.scrollIntoView({
+                      behavior: 'smooth',
+                      block: 'start',
+                    });
+                  }}
+                  className="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-950 transition hover:bg-amber-100"
+                >
+                  Not on NHLE — use unlisted / Other
+                </button>
               </div>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {contextFeatures
@@ -864,7 +887,7 @@ export function Step1Asset({
       </div>
 
       {/* Primary Asset Archetype */}
-      <section data-tour="archetypes" className="space-y-3">
+      <section ref={archetypesSectionRef} data-tour="archetypes" className="space-y-3">
         <div>
           <h3 className="text-base font-bold text-slate-900">Primary Asset Archetype</h3>
           <p className="text-xs text-slate-600">
@@ -953,18 +976,37 @@ export function Step1Asset({
             </div>
           )}
 
-        {input.primaryArchetypeId === null && (
-          <div
-            role="status"
-            className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-700"
-          >
-            <Info className="h-4 w-4 shrink-0 text-heritage-700" aria-hidden="true" />
-            <span>
-              No primary archetype is pre-selected — choose the category that best matches your
-              heritage asset below (or select <strong>Other / Uncategorised Heritage Asset</strong>).
-            </span>
-          </div>
-        )}
+        {input.primaryArchetypeId === null &&
+          !(input.assetName.trim().length > 0 && !archetypeSuggestion) && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700"
+            >
+              <div className="flex items-center gap-2">
+                <Info className="h-4 w-4 shrink-0 text-heritage-700" aria-hidden="true" />
+                <span>
+                  No primary archetype is pre-selected — choose a category below, or select{' '}
+                  <strong>Other / Uncategorised Heritage Asset</strong> if your asset is unlisted or
+                  doesn&apos;t fit a standard proxy.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    primaryArchetypeId: 'custom-other',
+                    customArchetype: input.customArchetype ?? {
+                      ...DEFAULT_CUSTOM_ARCHETYPE,
+                      label: input.assetName.trim(),
+                    },
+                  })
+                }
+                className="shrink-0 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-950 transition hover:bg-amber-100"
+              >
+                Use Other / Custom
+              </button>
+            </div>
+          )}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {PROXY_STUDIES.map((study) => {
