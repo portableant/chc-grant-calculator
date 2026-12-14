@@ -814,6 +814,53 @@ export function Step1Asset({
             onMapSnapshot={onMapSnapshot}
           />
         </Suspense>
+
+        {!input.nhleNumber.trim() &&
+          contextFeatures.some(
+            (f) =>
+              Boolean(f.properties._listEntry) &&
+              f.properties._category !== 'Conservation Areas' &&
+              f.properties._category !== 'Heritage at Risk',
+          ) && (
+            <div className="mt-2.5 rounded-lg border border-heritage-200 bg-heritage-50/70 px-3.5 py-2.5 text-xs text-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-heritage-950">
+                  Nearby NHLE designations within {radiusMeters} m (click to select):
+                </span>
+                <span className="text-[11px] text-slate-600">
+                  or click any marker directly on the map
+                </span>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {contextFeatures
+                  .filter(
+                    (f) =>
+                      Boolean(f.properties._listEntry) &&
+                      f.properties._category !== 'Conservation Areas' &&
+                      f.properties._category !== 'Heritage at Risk',
+                  )
+                  .slice(0, 8)
+                  .map((feat) => (
+                    <button
+                      key={`${feat.properties._layerId}:${feat.properties._listEntry}`}
+                      type="button"
+                      onClick={() => handleSelectMapFeature(feat)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-heritage-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-800 shadow-sm transition hover:border-heritage-600 hover:bg-heritage-100"
+                    >
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: feat.properties._color }}
+                        aria-hidden="true"
+                      />
+                      <span className="max-w-[220px] truncate">{feat.properties._name}</span>
+                      <span className="text-slate-500">
+                        ({feat.properties._grade ? `Grade ${feat.properties._grade}` : feat.properties._category})
+                      </span>
+                    </button>
+                  ))}
+              </div>
+            </div>
+          )}
       </div>
 
       {/* Primary Asset Archetype */}

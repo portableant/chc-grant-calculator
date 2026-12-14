@@ -264,24 +264,10 @@ export function HeritageAssetMap({
     const map = new maplibregl.Map({
       container: containerRef.current,
       canvasContextAttributes: { preserveDrawingBuffer: true },
-      style: {
-        version: 8,
-        sources: {
-          osm: {
-            type: 'raster',
-            tiles: [
-              'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-              'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-              'https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-              'https://d.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-            ],
-            tileSize: 256,
-            maxzoom: 19,
-            attribution:
-              '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a> | Heritage data &copy; Historic England',
-          },
-        },
-        layers: [{ id: 'osm-base', type: 'raster', source: 'osm' }],
+      // API-key-free OpenFreeMap vector style (no API key, no usage limits, CORS-enabled)
+      style: 'https://tiles.openfreemap.org/styles/liberty',
+      attributionControl: {
+        customAttribution: 'Heritage data &copy; Historic England',
       },
       center: coordinates ?? DEFAULT_CENTER,
       zoom: coordinates ? 16 : DEFAULT_ZOOM,

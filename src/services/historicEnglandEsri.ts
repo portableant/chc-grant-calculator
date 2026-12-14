@@ -469,8 +469,29 @@ export async function searchNhleFromEsri(
   if (query.length < 3) return [];
 
   const isNumeric = /^\d{3,}$/.test(query);
-  const safeText = query.toUpperCase().replace(/'/g, "''");
-  const where = isNumeric ? `ListEntry = ${query}` : `UPPER(Name) LIKE '%${safeText}%'`;
+  const ngrMatch = /^([A-Za-z]{2})\s*(\d{2,10})$/.exec(query);
+
+  let where: string;
+  if (isNumeric) {
+    where = `ListEntry = ${query}`;
+  } else if (ngrMatch) {
+    const letters = ngrMatch[1].toUpperCase();
+    const digits = ngrMatch[2];
+    const compact = `${letters}${digits}`;
+    const spaced = `${letters} ${digits}`;
+    where = `UPPER(NGR) LIKE '%${compact}%' OR UPPER(NGR) LIKE '%${spaced}%'`;
+  } else {
+    const tokens = query
+      .toUpperCase()
+      .split(/\s+/)
+      .filter((t) => t.length > 0)
+      .slice(0, 4)
+      .map((t) => t.replace(/'/g, "''"));
+    where =
+      tokens.length > 0
+        ? tokens.map((tok) => `UPPER(Name) LIKE '%${tok}%'`).join(' AND ')
+        : `UPPER(Name) LIKE '%${query.toUpperCase().replace(/'/g, "''")}%'`;
+  }
 
   const searchLayers = HERITAGE_LAYERS.filter((l) =>
     ['listed-buildings-pt', 'scheduled-monuments', 'parks-gardens'].includes(l.id),
@@ -478,7 +499,8 @@ export async function searchNhleFromEsri(
 
   const params = new URLSearchParams({
     where,
-    outFields: 'ListEntry,Name,Grade,NGR',
+    // Use '*' because Scheduled Monuments (FeatureServer/6) does not have a Grade field
+    outFields: '*',
     returnGeometry: 'false',
     resultRecordCount: String(limit),
     f: 'json',
@@ -488,6 +510,9 @@ export async function searchNhleFromEsri(
     searchLayers.map(async (layer) => {
       const res = await fetchWithRetry(`${layer.url}/query?${params}`);
       const data = await res.json();
+      if (data?.error) {
+        throw new Error(data.error.message || 'ArcGIS query error');
+      }
       const features = (data?.features ?? []) as { attributes?: Record<string, unknown> }[];
       return features.map((f) => {
         const attrs = f.attributes ?? {};

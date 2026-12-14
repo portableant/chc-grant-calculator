@@ -104,4 +104,52 @@ describe('NHLE lookup service', () => {
     expect(results[0].listingStatus).toBe('Grade I');
     expect(results[1].listEntry).toBe('1000001');
   });
+
+  it('falls back to Historic England ArcGIS REST when local names.tsv returns 404 or HTML', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('names.tsv')) {
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({ 'content-type': 'text/html; charset=utf-8' }),
+          text: async () => '<!doctype html><html><body>404</body></html>',
+        } as Response;
+      }
+      if (url.includes('FeatureServer/0/query')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            features: [
+              {
+                attributes: {
+                  ListEntry: 1257242,
+                  Name: 'CATHEDRAL CHURCH OF ST PETER, YORK MINSTER',
+                  Grade: 'I',
+                  NGR: 'SE 60341 52180',
+                },
+              },
+            ],
+          }),
+        } as Response;
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ features: [] }),
+      } as Response;
+    });
+
+    const results = await searchNhleAssets('York Minster', 10);
+    expect(results).toHaveLength(1);
+    expect(results[0].listEntry).toBe('1257242');
+    expect(results[0].listingStatus).toBe('Grade I');
+
+    const esriCall = fetchMock.mock.calls.find(([u]) => String(u).includes('FeatureServer/0/query'));
+    expect(esriCall).toBeDefined();
+    expect(String(esriCall?.[0])).toContain('outFields=*');
+    expect(String(esriCall?.[0])).toContain('YORK');
+    expect(String(esriCall?.[0])).toContain('MINSTER');
+  });
 });

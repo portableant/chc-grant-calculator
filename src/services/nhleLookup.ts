@@ -96,21 +96,35 @@ function getDataBaseUrl(): string {
 // In-memory caches
 const shardCache = new Map<string, Promise<Map<string, NhleGeoJsonFeature> | null>>();
 let nameIndexPromise: Promise<IndexedEntry[]> | null = null;
+let localNameIndexUnavailable = false;
+let localIdShardsUnavailable = false;
+
+function isHtmlResponse(res: Response): boolean {
+  const ct = res.headers?.get?.('content-type') ?? '';
+  return ct.toLowerCase().includes('text/html');
+}
 
 async function loadIdShard(prefix: string): Promise<Map<string, NhleGeoJsonFeature> | null> {
+  if (localIdShardsUnavailable) return null;
   const existing = shardCache.get(prefix);
   if (existing) return existing;
 
   const loader = (async () => {
     const url = `${getDataBaseUrl()}/by-id/${encodeURIComponent(prefix)}.geojson`;
     const res = await fetch(url);
-    if (res.status === 404) {
+    if (res.status === 404 || isHtmlResponse(res)) {
+      if (isHtmlResponse(res)) {
+        localIdShardsUnavailable = true;
+      }
       return null;
     }
     if (!res.ok) {
       throw new Error(`Failed to load NHLE GeoJSON shard ${prefix} (${res.status})`);
     }
     const collection = (await res.json()) as NhleGeoJsonCollection;
+    if (!collection || !Array.isArray(collection.features)) {
+      return null;
+    }
     const map = new Map<string, NhleGeoJsonFeature>();
     for (const feature of collection.features) {
       map.set(feature.properties.listEntry, feature);
@@ -128,11 +142,18 @@ async function loadIdShard(prefix: string): Promise<Map<string, NhleGeoJsonFeatu
 }
 
 async function loadNameIndex(): Promise<IndexedEntry[]> {
+  if (localNameIndexUnavailable) {
+    throw new Error('Local NHLE search index not deployed');
+  }
   if (nameIndexPromise) return nameIndexPromise;
 
   nameIndexPromise = (async () => {
     const url = `${getDataBaseUrl()}/names.tsv`;
     const res = await fetch(url);
+    if (res.status === 404 || isHtmlResponse(res)) {
+      localNameIndexUnavailable = true;
+      throw new Error(`Local NHLE search index unavailable (${res.status})`);
+    }
     if (!res.ok) {
       throw new Error(`Failed to load NHLE search index (${res.status})`);
     }
@@ -157,6 +178,10 @@ async function loadNameIndex(): Promise<IndexedEntry[]> {
         ngrLower: ngr.toLowerCase(),
       });
     }
+    if (entries.length === 0) {
+      localNameIndexUnavailable = true;
+      throw new Error('Local NHLE search index is empty');
+    }
     return entries;
   })();
 
@@ -177,7 +202,12 @@ export async function lookupNhleById(listEntry: string): Promise<NhleAssetRecord
     return null;
   }
   const prefix = cleaned.slice(0, 3);
-  const shard = await loadIdShard(prefix);
+  let shard: Map<string, NhleGeoJsonFeature> | null;
+  try {
+    shard = await loadIdShard(prefix);
+  } catch {
+    return null;
+  }
   if (!shard) return null;
 
   const feature = shard.get(cleaned);
@@ -198,7 +228,12 @@ export async function searchNhleAssets(
   // falling back to Historic England live Esri REST when local shards aren't deployed
   if (/^\d{3,}$/.test(query)) {
     const prefix = query.slice(0, 3);
-    const shard = await loadIdShard(prefix);
+    let shard: Map<string, NhleGeoJsonFeature> | null = null;
+    try {
+      shard = await loadIdShard(prefix);
+    } catch {
+      shard = null;
+    }
     if (!shard) {
       return searchNhleFromEsri(query, limit);
     }
@@ -295,4 +330,6 @@ export async function searchNhleAssets(
 export function clearNhleLookupCache(): void {
   shardCache.clear();
   nameIndexPromise = null;
+  localNameIndexUnavailable = false;
+  localIdShardsUnavailable = false;
 }
