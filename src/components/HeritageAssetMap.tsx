@@ -773,7 +773,7 @@ export function HeritageAssetMap({
             id="heritage-layers-panel"
             role="region"
             aria-label="Heritage map layers"
-            className="absolute right-2.5 top-24 z-10 w-60 rounded-lg border border-slate-200 bg-white/95 p-3 text-xs shadow-lg backdrop-blur-sm"
+            className="absolute right-12 top-2.5 z-10 max-h-[calc(100%-1.25rem)] w-60 overflow-y-auto rounded-lg border border-slate-200 bg-white/95 p-3 text-xs shadow-lg backdrop-blur-sm"
           >
             <div className="mb-1.5 flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
