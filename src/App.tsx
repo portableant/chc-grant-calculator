@@ -18,25 +18,25 @@ import { startGuidedTour } from './utils/guidedTour';
 const DRAFT_STORAGE_KEY = 'chc-grant-calculator:draft-v1';
 
 const DEFAULT_INPUT: ScbaInput = {
-  assetName: "St Mary's Parish Church",
-  postcode: 'YO1 7EP',
-  nhleNumber: '1257242',
+  assetName: '',
+  postcode: '',
+  nhleNumber: '',
   primaryArchetypeId: 'place-of-worship',
   secondaryArchetypeId: null,
-  listingStatus: 'Grade I',
-  onHeritageAtRiskRegister: true,
+  listingStatus: 'Locally Listed / Unlisted',
+  onHeritageAtRiskRegister: false,
   interventionTypeId: 'major-restoration',
-  currentAnnualVisits: 8_000,
-  projectedAnnualVisits: 16_000,
+  currentAnnualVisits: 0,
+  projectedAnnualVisits: 0,
   preventsClosure: false,
-  activeRegularParticipants: 35,
+  activeRegularParticipants: 0,
   catchmentPresetId: 'town-district',
   catchmentHouseholds: 28_000,
-  capexGbp: 650_000,
-  annualOpexGbp: 6_000,
-  volunteerHoursGeneral: 150,
-  volunteerHoursSkilled: 75,
-  volunteerHoursProfessional: 15,
+  capexGbp: 0,
+  annualOpexGbp: 0,
+  volunteerHoursGeneral: 0,
+  volunteerHoursSkilled: 0,
+  volunteerHoursProfessional: 0,
   appraisalPeriodYears: 30,
 };
 
@@ -144,6 +144,9 @@ export function App() {
     setStep(1);
     try {
       window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+      if (window.location.hash) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
     } catch {
       // Ignore
     }
