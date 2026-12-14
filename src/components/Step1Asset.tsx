@@ -47,9 +47,19 @@ interface Step1AssetProps {
   input: ScbaInput;
   onChange: (patch: Partial<ScbaInput>) => void;
   onMapSnapshot?: (dataUrl: string) => void;
+  /** When provided from a CHC seed handoff, automatically triggers NHLE lookup once. */
+  autoLookupNhleId?: string;
+  /** When provided from a CHC seed handoff without an NHLE ID, automatically geocodes postcode once. */
+  autoLookupPostcode?: string;
 }
 
-export function Step1Asset({ input, onChange, onMapSnapshot }: Step1AssetProps) {
+export function Step1Asset({
+  input,
+  onChange,
+  onMapSnapshot,
+  autoLookupNhleId,
+  autoLookupPostcode,
+}: Step1AssetProps) {
   const hasSecondary = input.secondaryArchetypeId !== null;
   const nhleUrl = input.nhleNumber.trim()
     ? `https://historicengland.org.uk/listing/the-list/list-entry/${encodeURIComponent(input.nhleNumber.trim())}`
@@ -78,6 +88,8 @@ export function Step1Asset({ input, onChange, onMapSnapshot }: Step1AssetProps) 
   const [contextVersion, setContextVersion] = useState(0);
 
   const searchContainerRef = useRef<HTMLDivElement>(null);
+  const lastAutoLookupRef = useRef<string | null>(null);
+  const lastAutoPostcodeRef = useRef<string | null>(null);
 
   const activeCoords = matchedRecord?.coordinates ?? input.nhleCoordinates ?? null;
   const activeNgr = matchedRecord?.ngr ?? input.nhleNgr;
@@ -308,6 +320,60 @@ export function Step1Asset({ input, onChange, onMapSnapshot }: Step1AssetProps) 
     },
     [applyNhleRecord],
   );
+
+  // Automatically look up NHLE record when a CHC seed supplies an NHLE List Entry Number
+  useEffect(() => {
+    const cleaned = autoLookupNhleId?.trim();
+    if (!cleaned || lastAutoLookupRef.current === cleaned) return;
+    lastAutoLookupRef.current = cleaned;
+    setIsLookingUpId(true);
+    setLookupError(null);
+    void resolveAndApplyById(cleaned)
+      .then((resolved) => {
+        if (!resolved) {
+          setLookupError(
+            `Seed NHLE List Entry ${cleaned} could not be resolved automatically — you can retry or search below.`,
+          );
+        }
+      })
+      .catch((err) => {
+        setLookupError(err instanceof Error ? err.message : 'Failed to auto-load NHLE record.');
+      })
+      .finally(() => {
+        setIsLookingUpId(false);
+      });
+  }, [autoLookupNhleId, resolveAndApplyById]);
+
+  // Automatically geocode postcode & load nearby heritage when a CHC seed supplies a postcode without an NHLE ID
+  useEffect(() => {
+    const cleaned = autoLookupPostcode?.trim();
+    if (!cleaned || autoLookupNhleId?.trim() || lastAutoPostcodeRef.current === cleaned) return;
+    lastAutoPostcodeRef.current = cleaned;
+    setIsLocatingPostcode(true);
+    setLookupError(null);
+    void geocodePostcode(cleaned)
+      .then((result) => {
+        if (!result) {
+          setLookupError(
+            `Could not automatically locate UK postcode "${cleaned}" via postcodes.io — you can edit or search below.`,
+          );
+          return;
+        }
+        setMatchedRecord(null);
+        setMatchedAssetFeature(null);
+        onChange({
+          postcode: result.postcode,
+          nhleCoordinates: [result.lon, result.lat],
+        });
+        enrichLocationSocioeconomics(result);
+      })
+      .catch((err) => {
+        setLookupError(err instanceof Error ? err.message : 'Failed to auto-locate postcode.');
+      })
+      .finally(() => {
+        setIsLocatingPostcode(false);
+      });
+  }, [autoLookupPostcode, autoLookupNhleId, onChange, enrichLocationSocioeconomics]);
 
   const handleSelectCandidate = async (candidate: NhleSearchCandidate) => {
     setIsLookingUpId(true);

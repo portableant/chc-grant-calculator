@@ -27,6 +27,11 @@ import {
   generateFunderNarrative,
   generateMarkdownReport,
 } from '../engine/reportGenerator';
+import {
+  computeCounterfactualWelfare,
+  evaluateCounterfactualGuardrails,
+  type ChcScbaSeedPayload,
+} from '../lib/chcCounterfactual';
 
 interface Step4ReportProps {
   input: ScbaInput;
@@ -34,6 +39,7 @@ interface Step4ReportProps {
   mapSnapshotDataUrl?: string | null;
   pinnedBaseline: PinnedBaselineOption | null;
   onPinBaseline: (option: PinnedBaselineOption | null) => void;
+  chcSeed?: ChcScbaSeedPayload | null;
 }
 
 export function Step4Report({
@@ -42,6 +48,7 @@ export function Step4Report({
   mapSnapshotDataUrl,
   pinnedBaseline,
   onPinBaseline,
+  chcSeed = null,
 }: Step4ReportProps) {
   const [funder, setFunder] = useState<FunderProfileId>('nlhf');
   const [copied, setCopied] = useState(false);
@@ -659,6 +666,98 @@ export function Step4Report({
             </dd>
           </div>
         </dl>
+
+        {chcSeed?.heritageScienceCounterfactual.enabled && (() => {
+          const cf = chcSeed.heritageScienceCounterfactual;
+          const cfWelfare = computeCounterfactualWelfare(cf);
+          const flags = evaluateCounterfactualGuardrails(
+            { ...cf, derivedAlpha: auditTrail.marginalAlpha },
+            {
+              hasOverlappingBenefitStreams:
+                input.activeRegularParticipants > 0 || input.secondaryArchetypeId !== null,
+              benefitPathways: chcSeed.taxonomy.benefitPathways,
+              isHeritageAtRisk2026: input.onHeritageAtRiskRegister,
+            },
+          );
+          return (
+            <div className="mt-4 rounded-lg border border-teal-200 bg-teal-50/40 p-4 space-y-3 text-xs text-slate-800">
+              <div className="font-bold text-teal-950">
+                Heritage-Science Counterfactual &amp; Guardrail Audit Trail [Heritage Science Sensitivity]
+              </div>
+              <p>
+                ACH Domain: <strong>{chcSeed.taxonomy.achDomain}</strong> ({chcSeed.taxonomy.stockCategory}) ·
+                Rates: r_w = {cf.rateWithoutInterventionRw.toFixed(2)}, r_i = {cf.rateStatusQuoRi.toFixed(2)},
+                r_n = {cf.rateImprovedRn.toFixed(2)} · W_rescue = {formatGbp(cfWelfare.avoidedLossRescue)},
+                W_uplift = {formatGbp(cfWelfare.marginalUplift)}, W_total = {formatGbp(cfWelfare.totalWelfareGain)}.
+              </p>
+              {(chcSeed.taxonomy.pressures.length > 0 ||
+                chcSeed.taxonomy.interventions.length > 0 ||
+                chcSeed.taxonomy.serviceFlows.length > 0 ||
+                chcSeed.taxonomy.benefitPathways.length > 0) && (
+                <div className="grid grid-cols-1 gap-1.5 rounded-md bg-white p-3 border border-teal-100 sm:grid-cols-2">
+                  {chcSeed.taxonomy.pressures.length > 0 && (
+                    <p>
+                      <strong>Pressures:</strong> {chcSeed.taxonomy.pressures.join(', ')}
+                    </p>
+                  )}
+                  {chcSeed.taxonomy.interventions.length > 0 && (
+                    <p>
+                      <strong>Interventions:</strong> {chcSeed.taxonomy.interventions.join(', ')}
+                    </p>
+                  )}
+                  {chcSeed.taxonomy.serviceFlows.length > 0 && (
+                    <p>
+                      <strong>Service Flows:</strong> {chcSeed.taxonomy.serviceFlows.join(', ')}
+                    </p>
+                  )}
+                  {chcSeed.taxonomy.benefitPathways.length > 0 && (
+                    <p>
+                      <strong>Benefit Pathways:</strong> {chcSeed.taxonomy.benefitPathways.join(', ')}
+                    </p>
+                  )}
+                </div>
+              )}
+              {(cf.narratives.unacceptableChangeDefinition ||
+                cf.narratives.bauCounterfactualRationale ||
+                cf.narratives.irreversibilityAndNonUseNote) && (
+                <div className="space-y-1.5 rounded-md bg-white p-3 border border-teal-100">
+                  {cf.narratives.unacceptableChangeDefinition && (
+                    <p>
+                      <strong>Unacceptable change:</strong> {cf.narratives.unacceptableChangeDefinition}
+                    </p>
+                  )}
+                  {cf.narratives.bauCounterfactualRationale && (
+                    <p>
+                      <strong>BAU counterfactual rationale:</strong> {cf.narratives.bauCounterfactualRationale}
+                    </p>
+                  )}
+                  {cf.narratives.irreversibilityAndNonUseNote && (
+                    <p>
+                      <strong>Irreversibility &amp; non-use:</strong> {cf.narratives.irreversibilityAndNonUseNote}
+                    </p>
+                  )}
+                </div>
+              )}
+              {flags.length > 0 && (
+                <ul className="space-y-1.5">
+                  {flags.map((flag) => (
+                    <li
+                      key={flag.code}
+                      className={`rounded-md border p-2 ${
+                        flag.severity === 'amber'
+                          ? 'border-amber-200 bg-amber-50 text-amber-950'
+                          : 'border-sky-200 bg-sky-50 text-sky-950'
+                      }`}
+                    >
+                      <strong>{flag.tag}:</strong> {flag.message}{' '}
+                      <span className="opacity-85">({flag.reviewerGuidance})</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })()}
       </section>
     </div>
   );

@@ -170,6 +170,8 @@ export interface ScbaInput {
   activeRegularParticipants: number;
   /** Optional override for WELLBY uplift (defaults to 0.03) */
   wellbyUplift?: number;
+  /** Optional explicit override for marginal factor alpha (in [0.15, 0.85]), e.g. accepted from CHC counterfactual drawer */
+  customAlphaOverride?: number;
   catchmentPresetId: CatchmentPresetId;
   catchmentHouseholds: number;
 
@@ -363,7 +365,10 @@ export function calculateScba(input: ScbaInput): ScbaOutput {
   const intervention =
     INTERVENTION_OPTIONS.find((opt) => opt.id === input.interventionTypeId) ??
     INTERVENTION_OPTIONS[1];
-  const marginalAlpha = intervention.alpha;
+  const marginalAlpha =
+    typeof input.customAlphaOverride === 'number' && Number.isFinite(input.customAlphaOverride)
+      ? Math.min(0.85, Math.max(0.15, input.customAlphaOverride))
+      : intervention.alpha;
 
   // Additionality / deadweight guardrail:
   // Only count incremental visits, unless the intervention prevents permanent closure

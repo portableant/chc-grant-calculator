@@ -8,6 +8,11 @@ import { Step4Report } from './components/Step4Report';
 import { getCatchmentPresetById } from './data/catchmentPresets';
 import type { PinnedBaselineOption } from './engine/reportGenerator';
 import { type ScbaInput, calculateScba } from './engine/scbaEngine';
+import {
+  CHC_SEED_SCHEMA_VERSION,
+  decodeChcSeedPayload,
+  type ChcScbaSeedPayload,
+} from './lib/chcCounterfactual';
 import { startGuidedTour } from './utils/guidedTour';
 
 const DRAFT_STORAGE_KEY = 'chc-grant-calculator:draft-v1';
@@ -35,29 +40,86 @@ const DEFAULT_INPUT: ScbaInput = {
   appraisalPeriodYears: 30,
 };
 
-function loadInitialDraft(): { input: ScbaInput; pinnedBaseline: PinnedBaselineOption | null } {
+function loadInitialDraft(): {
+  input: ScbaInput;
+  pinnedBaseline: PinnedBaselineOption | null;
+  chcSeed: ChcScbaSeedPayload | null;
+} {
   try {
     const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY);
-    if (!raw) return { input: DEFAULT_INPUT, pinnedBaseline: null };
+    if (!raw) return { input: DEFAULT_INPUT, pinnedBaseline: null, chcSeed: null };
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed === 'object' && parsed.input && typeof parsed.input.assetName === 'string') {
       return {
         input: { ...DEFAULT_INPUT, ...parsed.input },
         pinnedBaseline: parsed.pinnedBaseline ?? null,
+        chcSeed:
+          parsed.chcSeed?.schemaVersion === CHC_SEED_SCHEMA_VERSION ? parsed.chcSeed : null,
       };
     }
   } catch {
     // Ignore corrupt localStorage
   }
-  return { input: DEFAULT_INPUT, pinnedBaseline: null };
+  return { input: DEFAULT_INPUT, pinnedBaseline: null, chcSeed: null };
+}
+
+function applySeedAssetToInput(base: ScbaInput, seed: ChcScbaSeedPayload | null): ScbaInput {
+  if (!seed) return base;
+  const next: ScbaInput = {
+    ...base,
+    // Reset any previously accepted counterfactual alpha so the user explicitly reviews the new seed's α
+    customAlphaOverride: undefined,
+  };
+  if (!seed.asset) return next;
+
+  const seedName = seed.asset.name?.trim() ?? '';
+  const seedPostcode = seed.asset.postcode?.trim() ?? '';
+  const seedNhle = seed.asset.nhleNumber?.trim() ?? '';
+
+  const assetChanged =
+    (seedNhle !== '' && seedNhle !== base.nhleNumber.trim()) ||
+    (seedName !== '' && seedName !== base.assetName.trim());
+
+  return {
+    ...next,
+    ...(assetChanged
+      ? {
+          listingStatus: 'Locally Listed / Unlisted' as const,
+          nhleCoordinates: undefined,
+          nhleNgr: undefined,
+          spatialContext: undefined,
+          onHeritageAtRiskRegister: false,
+          postcode: seedPostcode,
+          nhleNumber: seedNhle,
+        }
+      : {
+          ...(seedPostcode ? { postcode: seedPostcode } : {}),
+          ...(seedNhle ? { nhleNumber: seedNhle } : {}),
+        }),
+    ...(seedName ? { assetName: seedName } : {}),
+  };
 }
 
 export function App() {
   const initial = useMemo(() => loadInitialDraft(), []);
+  const initialHashSeed = useMemo(
+    () => (typeof window !== 'undefined' ? decodeChcSeedPayload(window.location.hash) : null),
+    [],
+  );
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
-  const [input, setInput] = useState<ScbaInput>(initial.input);
+  const [input, setInput] = useState<ScbaInput>(() =>
+    applySeedAssetToInput(initial.input, initialHashSeed),
+  );
   const [pinnedBaseline, setPinnedBaseline] = useState<PinnedBaselineOption | null>(
     initial.pinnedBaseline,
+  );
+  const [chcSeed, setChcSeed] = useState<ChcScbaSeedPayload | null>(
+    initialHashSeed ?? initial.chcSeed,
+  );
+  const [seedNotice, setSeedNotice] = useState<string | null>(() =>
+    initialHashSeed
+      ? `Loaded CHC seed v${initialHashSeed.schemaVersion} from ${initialHashSeed.sourceTool} via #seed= link. Open Step 2 to review and explicitly apply derived α.`
+      : null,
   );
   const [reachConfirmed, setReachConfirmed] = useState<boolean>(true);
   const [mapSnapshotDataUrl, setMapSnapshotDataUrl] = useState<string | null>(null);
@@ -66,17 +128,33 @@ export function App() {
 
   const output = useMemo(() => calculateScba(input), [input]);
 
+  // Listen for #seed= hash updates
+  useEffect(() => {
+    const onHashChange = () => {
+      const decoded = decodeChcSeedPayload(window.location.hash);
+      if (decoded) {
+        setChcSeed(decoded);
+        setInput((prev) => applySeedAssetToInput(prev, decoded));
+        setSeedNotice(
+          `Loaded CHC seed v${decoded.schemaVersion} from ${decoded.sourceTool} via #seed= link. Open Step 2 to review and explicitly apply derived α.`,
+        );
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
   // Persist draft automatically to localStorage
   useEffect(() => {
     try {
       window.localStorage.setItem(
         DRAFT_STORAGE_KEY,
-        JSON.stringify({ version: 1, input, pinnedBaseline }),
+        JSON.stringify({ version: 1, input, pinnedBaseline, chcSeed }),
       );
     } catch {
       // Ignore storage quota errors
     }
-  }, [input, pinnedBaseline]);
+  }, [input, pinnedBaseline, chcSeed]);
 
   const handlePatch = (patch: Partial<ScbaInput>) => {
     setInput((prev) => ({ ...prev, ...patch }));
@@ -85,6 +163,8 @@ export function App() {
   const handleReset = () => {
     setInput(DEFAULT_INPUT);
     setPinnedBaseline(null);
+    setChcSeed(null);
+    setSeedNotice(null);
     setMapSnapshotDataUrl(null);
     setReachConfirmed(true);
     setImportError(null);
@@ -119,6 +199,20 @@ export function App() {
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
+      if (
+        parsed?.schemaVersion === CHC_SEED_SCHEMA_VERSION &&
+        parsed?.heritageScienceCounterfactual &&
+        parsed?.taxonomy
+      ) {
+        const seedPayload = parsed as ChcScbaSeedPayload;
+        setChcSeed(seedPayload);
+        setInput((prev) => applySeedAssetToInput(prev, seedPayload));
+        setSeedNotice(
+          `Loaded CHC seed v${parsed.schemaVersion} (${parsed.taxonomy.achDomain}) from JSON. Open Step 2 to review and explicitly apply derived α.`,
+        );
+        setImportError(null);
+        return;
+      }
       const importedInput = parsed?.input ?? parsed;
       if (!importedInput || typeof importedInput.assetName !== 'string') {
         throw new Error('File does not appear to be a valid CHC appraisal JSON.');
@@ -162,12 +256,31 @@ export function App() {
             {importError}
           </div>
         )}
+        {seedNotice && (
+          <div
+            role="status"
+            className="no-print mb-4 flex items-center justify-between gap-3 rounded-lg border border-teal-200 bg-teal-50 px-4 py-2.5 text-xs font-medium text-teal-900"
+          >
+            <span>{seedNotice}</span>
+            <button
+              type="button"
+              onClick={() => setSeedNotice(null)}
+              className="shrink-0 rounded px-2 py-0.5 text-[11px] font-semibold text-teal-800 hover:bg-teal-100"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
         {step === 1 && (
           <Step1Asset
             input={input}
             onChange={handlePatch}
             onMapSnapshot={setMapSnapshotDataUrl}
+            autoLookupNhleId={chcSeed?.asset?.nhleNumber}
+            autoLookupPostcode={
+              !chcSeed?.asset?.nhleNumber ? chcSeed?.asset?.postcode : undefined
+            }
           />
         )}
         {step === 2 && (
@@ -176,6 +289,7 @@ export function App() {
             onChange={handlePatch}
             reachConfirmed={reachConfirmed}
             onReachConfirmedChange={setReachConfirmed}
+            chcSeed={chcSeed}
           />
         )}
         {step === 3 && <Step3Costs input={input} output={output} onChange={handlePatch} />}
@@ -186,6 +300,7 @@ export function App() {
             mapSnapshotDataUrl={mapSnapshotDataUrl}
             pinnedBaseline={pinnedBaseline}
             onPinBaseline={setPinnedBaseline}
+            chcSeed={chcSeed}
           />
         )}
 
