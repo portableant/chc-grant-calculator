@@ -953,6 +953,19 @@ export function Step1Asset({
             </div>
           )}
 
+        {input.primaryArchetypeId === null && (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-700"
+          >
+            <Info className="h-4 w-4 shrink-0 text-heritage-700" aria-hidden="true" />
+            <span>
+              No primary archetype is pre-selected — choose the category that best matches your
+              heritage asset below (or select <strong>Other / Uncategorised Heritage Asset</strong>).
+            </span>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {PROXY_STUDIES.map((study) => {
             const selected = input.primaryArchetypeId === study.id;

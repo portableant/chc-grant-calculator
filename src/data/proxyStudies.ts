@@ -175,10 +175,60 @@ export function getProxyStudyById(id: AssetArchetypeId): ProxyStudy {
   return study;
 }
 
+const UNSELECTED_PROXY_STUDY: ProxyStudy = {
+  id: 'custom-other',
+  name: 'No archetype selected',
+  shortName: 'Unselected',
+  description: 'Select a primary heritage asset archetype in Step 1 to apply CHC benefit transfer values.',
+  useWtpPerVisit: 0,
+  nonUseWtpPerHousehold: 0,
+  baseYear: 2022,
+  sourceCitation: 'No archetype selected yet',
+  sourceUrl: OFFICIAL_REFERENCE_URLS.dcmsChcPortal,
+  confidenceTier: 'Bespoke (Verify)',
+  applicableCategories: [],
+};
+
+const SEED_ARCHETYPE_ALIASES: Record<string, AssetArchetypeId> = {
+  'place-of-worship': 'place-of-worship',
+  'civic-high-street': 'civic-high-street',
+  'civic-building': 'civic-high-street',
+  'high-street': 'civic-high-street',
+  'museum-gallery': 'museum-gallery',
+  'regional-museum': 'museum-gallery',
+  'archive-library': 'museum-gallery',
+  museum_collection: 'museum-gallery',
+  archive: 'museum-gallery',
+  'industrial-heritage': 'industrial-heritage',
+  'historic-park': 'historic-park',
+  'historic-park-garden': 'historic-park',
+  'archaeological-monument': 'archaeological-monument',
+  'scheduled-monument': 'archaeological-monument',
+  'custom-other': 'custom-other',
+};
+
+export function resolveSeedArchetypeId(
+  suggestedId?: string,
+  stockCategory?: string,
+): AssetArchetypeId | null {
+  const normalizedSuggested = suggestedId?.trim().toLowerCase();
+  if (normalizedSuggested && normalizedSuggested in SEED_ARCHETYPE_ALIASES) {
+    return SEED_ARCHETYPE_ALIASES[normalizedSuggested];
+  }
+  const normalizedCategory = stockCategory?.trim().toLowerCase();
+  if (normalizedCategory && normalizedCategory in SEED_ARCHETYPE_ALIASES) {
+    return SEED_ARCHETYPE_ALIASES[normalizedCategory];
+  }
+  return null;
+}
+
 export function resolveProxyStudy(
-  id: AssetArchetypeId,
+  id: AssetArchetypeId | null,
   custom?: CustomArchetypeConfig,
 ): ProxyStudy {
+  if (!id) {
+    return UNSELECTED_PROXY_STUDY;
+  }
   const base = getProxyStudyById(id);
   if (id !== 'custom-other' || !custom) {
     return base;

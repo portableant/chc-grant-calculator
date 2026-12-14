@@ -6,6 +6,7 @@ import { Step2Intervention } from './components/Step2Intervention';
 import { Step3Costs } from './components/Step3Costs';
 import { Step4Report } from './components/Step4Report';
 import { getCatchmentPresetById } from './data/catchmentPresets';
+import { resolveSeedArchetypeId } from './data/proxyStudies';
 import type { PinnedBaselineOption } from './engine/reportGenerator';
 import { type ScbaInput, calculateScba } from './engine/scbaEngine';
 import {
@@ -21,7 +22,7 @@ const DEFAULT_INPUT: ScbaInput = {
   assetName: '',
   postcode: '',
   nhleNumber: '',
-  primaryArchetypeId: 'place-of-worship',
+  primaryArchetypeId: null,
   secondaryArchetypeId: null,
   listingStatus: 'Locally Listed / Unlisted',
   onHeritageAtRiskRegister: false,
@@ -50,10 +51,15 @@ function clearLegacyDraftStorage(): void {
 
 function applySeedAssetToInput(base: ScbaInput, seed: ChcScbaSeedPayload | null): ScbaInput {
   if (!seed) return base;
+  const seedArchetype = resolveSeedArchetypeId(
+    seed.taxonomy?.suggestedChcArchetypeId,
+    seed.taxonomy?.stockCategory,
+  );
   const next: ScbaInput = {
     ...base,
     // Reset any previously accepted counterfactual alpha so the user explicitly reviews the new seed's α
     customAlphaOverride: undefined,
+    ...(seedArchetype ? { primaryArchetypeId: seedArchetype } : {}),
   };
   if (!seed.asset) return next;
 
@@ -204,8 +210,10 @@ export function App() {
 
   const presetNeedsConfirmation =
     getCatchmentPresetById(input.catchmentPresetId).requiresConfirmation && !reachConfirmed;
+  const archetypeUnselected = input.primaryArchetypeId === null;
 
-  const canAdvance = !(step === 2 && presetNeedsConfirmation);
+  const canAdvance =
+    !(step === 1 && archetypeUnselected) && !(step === 2 && presetNeedsConfirmation);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
@@ -331,15 +339,22 @@ export function App() {
           </div>
 
           {step < 4 && (
-            <button
-              type="button"
-              disabled={!canAdvance}
-              onClick={() => setStep((s) => (s < 4 ? ((s + 1) as 1 | 2 | 3 | 4) : s))}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-heritage-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-heritage-800 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {step === 3 ? 'Generate SCBA Report' : 'Continue'}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
+            <div className="flex items-center gap-3">
+              {step === 1 && archetypeUnselected && (
+                <span className="text-xs font-medium text-amber-800">
+                  Select a primary asset archetype above to continue
+                </span>
+              )}
+              <button
+                type="button"
+                disabled={!canAdvance}
+                onClick={() => setStep((s) => (s < 4 ? ((s + 1) as 1 | 2 | 3 | 4) : s))}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-heritage-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-heritage-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {step === 3 ? 'Generate SCBA Report' : 'Continue'}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
           )}
         </div>
       </main>

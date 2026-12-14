@@ -151,7 +151,7 @@ export interface ScbaInput {
   nhleCoordinates?: [number, number];
   /** Enriched spatial & ONS socioeconomic context */
   spatialContext?: SpatialContext;
-  primaryArchetypeId: AssetArchetypeId;
+  primaryArchetypeId: AssetArchetypeId | null;
   secondaryArchetypeId: AssetArchetypeId | null;
   /** Optional bespoke WTP & citation used when primaryArchetypeId === 'custom-other' */
   customArchetype?: CustomArchetypeConfig;
