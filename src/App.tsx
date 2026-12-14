@@ -40,27 +40,12 @@ const DEFAULT_INPUT: ScbaInput = {
   appraisalPeriodYears: 30,
 };
 
-function loadInitialDraft(): {
-  input: ScbaInput;
-  pinnedBaseline: PinnedBaselineOption | null;
-  chcSeed: ChcScbaSeedPayload | null;
-} {
+function clearLegacyDraftStorage(): void {
   try {
-    const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY);
-    if (!raw) return { input: DEFAULT_INPUT, pinnedBaseline: null, chcSeed: null };
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed === 'object' && parsed.input && typeof parsed.input.assetName === 'string') {
-      return {
-        input: { ...DEFAULT_INPUT, ...parsed.input },
-        pinnedBaseline: parsed.pinnedBaseline ?? null,
-        chcSeed:
-          parsed.chcSeed?.schemaVersion === CHC_SEED_SCHEMA_VERSION ? parsed.chcSeed : null,
-      };
-    }
+    window.localStorage.removeItem(DRAFT_STORAGE_KEY);
   } catch {
-    // Ignore corrupt localStorage
+    // Ignore storage errors
   }
-  return { input: DEFAULT_INPUT, pinnedBaseline: null, chcSeed: null };
 }
 
 function applySeedAssetToInput(base: ScbaInput, seed: ChcScbaSeedPayload | null): ScbaInput {
@@ -101,21 +86,16 @@ function applySeedAssetToInput(base: ScbaInput, seed: ChcScbaSeedPayload | null)
 }
 
 export function App() {
-  const initial = useMemo(() => loadInitialDraft(), []);
   const initialHashSeed = useMemo(
     () => (typeof window !== 'undefined' ? decodeChcSeedPayload(window.location.hash) : null),
     [],
   );
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [input, setInput] = useState<ScbaInput>(() =>
-    applySeedAssetToInput(initial.input, initialHashSeed),
+    applySeedAssetToInput(DEFAULT_INPUT, initialHashSeed),
   );
-  const [pinnedBaseline, setPinnedBaseline] = useState<PinnedBaselineOption | null>(
-    initial.pinnedBaseline,
-  );
-  const [chcSeed, setChcSeed] = useState<ChcScbaSeedPayload | null>(
-    initialHashSeed ?? initial.chcSeed,
-  );
+  const [pinnedBaseline, setPinnedBaseline] = useState<PinnedBaselineOption | null>(null);
+  const [chcSeed, setChcSeed] = useState<ChcScbaSeedPayload | null>(initialHashSeed);
   const [seedNotice, setSeedNotice] = useState<string | null>(() =>
     initialHashSeed
       ? `Loaded CHC seed v${initialHashSeed.schemaVersion} from ${initialHashSeed.sourceTool} via #seed= link. Open Step 2 to review and explicitly apply derived α.`
@@ -144,17 +124,10 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  // Persist draft automatically to localStorage
+  // Clear any legacy saved draft so fresh loads always start clean
   useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        DRAFT_STORAGE_KEY,
-        JSON.stringify({ version: 1, input, pinnedBaseline, chcSeed }),
-      );
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [input, pinnedBaseline, chcSeed]);
+    clearLegacyDraftStorage();
+  }, []);
 
   const handlePatch = (patch: Partial<ScbaInput>) => {
     setInput((prev) => ({ ...prev, ...patch }));

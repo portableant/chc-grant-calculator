@@ -6,9 +6,27 @@ export type AssetArchetypeId =
   | 'museum-gallery'
   | 'industrial-heritage'
   | 'historic-park'
-  | 'archaeological-monument';
+  | 'archaeological-monument'
+  | 'custom-other';
 
-export type ConfidenceTier = 'High' | 'Medium-High' | 'Medium';
+export type ConfidenceTier = 'High' | 'Medium-High' | 'Medium' | 'Bespoke (Verify)';
+
+export interface CustomArchetypeConfig {
+  label?: string;
+  useWtpPerVisit: number;
+  nonUseWtpPerHousehold: number;
+  baseYear: DeflatorYear;
+  sourceCitation: string;
+}
+
+export const DEFAULT_CUSTOM_ARCHETYPE: CustomArchetypeConfig = {
+  label: '',
+  useWtpPerVisit: 4.9,
+  nonUseWtpPerHousehold: 7.6,
+  baseYear: 2022,
+  sourceCitation:
+    'Conservative DCMS CHC Evidence Bank lower-bound proxy (verify against primary valuation evidence)',
+};
 
 export const OFFICIAL_REFERENCE_URLS = {
   dcmsChcPortal: 'https://www.gov.uk/guidance/culture-and-heritage-capital-portal',
@@ -128,6 +146,25 @@ export const PROXY_STUDIES: readonly ProxyStudy[] = [
     confidenceTier: 'Medium',
     applicableCategories: ['Scheduled Monument', 'Ruined Castle / Abbey', 'Hillfort', 'Roman Site'],
   },
+  {
+    id: 'custom-other',
+    name: 'Other / Uncategorised Heritage Asset (Custom WTP)',
+    shortName: 'Other / Custom',
+    description:
+      'Listed dwellings, farmhouses, bridges, war memorials, vernacular buildings, or specialist sites not covered above. Defaults to a conservative DCMS lower-bound floor, or enter bespoke WTP (or £0 for qualitative appraisal).',
+    useWtpPerVisit: DEFAULT_CUSTOM_ARCHETYPE.useWtpPerVisit,
+    nonUseWtpPerHousehold: DEFAULT_CUSTOM_ARCHETYPE.nonUseWtpPerHousehold,
+    baseYear: DEFAULT_CUSTOM_ARCHETYPE.baseYear,
+    sourceCitation: DEFAULT_CUSTOM_ARCHETYPE.sourceCitation,
+    sourceUrl: OFFICIAL_REFERENCE_URLS.dcmsChcPortal,
+    confidenceTier: 'Bespoke (Verify)',
+    applicableCategories: [
+      'Listed Dwelling / Farmhouse',
+      'War Memorial / Structure',
+      'Historic Bridge',
+      'Other Uncategorised Asset',
+    ],
+  },
 ] as const;
 
 export function getProxyStudyById(id: AssetArchetypeId): ProxyStudy {
@@ -136,4 +173,35 @@ export function getProxyStudyById(id: AssetArchetypeId): ProxyStudy {
     throw new Error(`Unknown proxy study archetype: ${id}`);
   }
   return study;
+}
+
+export function resolveProxyStudy(
+  id: AssetArchetypeId,
+  custom?: CustomArchetypeConfig,
+): ProxyStudy {
+  const base = getProxyStudyById(id);
+  if (id !== 'custom-other' || !custom) {
+    return base;
+  }
+  const cleanLabel = custom.label?.trim();
+  const cleanCitation = custom.sourceCitation?.trim();
+  const useWtp =
+    typeof custom.useWtpPerVisit === 'number' && Number.isFinite(custom.useWtpPerVisit)
+      ? Math.max(0, custom.useWtpPerVisit)
+      : base.useWtpPerVisit;
+  const nonUseWtp =
+    typeof custom.nonUseWtpPerHousehold === 'number' &&
+    Number.isFinite(custom.nonUseWtpPerHousehold)
+      ? Math.max(0, custom.nonUseWtpPerHousehold)
+      : base.nonUseWtpPerHousehold;
+
+  return {
+    ...base,
+    name: cleanLabel ? `Other / Custom: ${cleanLabel}` : base.name,
+    shortName: cleanLabel || base.shortName,
+    useWtpPerVisit: useWtp,
+    nonUseWtpPerHousehold: nonUseWtp,
+    baseYear: custom.baseYear ?? base.baseYear,
+    sourceCitation: cleanCitation || base.sourceCitation,
+  };
 }

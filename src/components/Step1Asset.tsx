@@ -11,7 +11,13 @@ import {
   X,
 } from 'lucide-react';
 import { suggestArchetypeFromNhle } from '../data/archetypeSuggester';
-import { PROXY_STUDIES, type AssetArchetypeId } from '../data/proxyStudies';
+import { GDP_DEFLATORS, type DeflatorYear } from '../data/gdpDeflators';
+import {
+  DEFAULT_CUSTOM_ARCHETYPE,
+  PROXY_STUDIES,
+  type AssetArchetypeId,
+  type CustomArchetypeConfig,
+} from '../data/proxyStudies';
 import type { ListingStatus, ScbaInput, SpatialContext } from '../engine/scbaEngine';
 import {
   type HeritageContextFeature,
@@ -865,9 +871,55 @@ export function Step1Asset({
           </div>
         )}
 
+        {input.assetName.trim().length > 0 &&
+          !archetypeSuggestion &&
+          input.primaryArchetypeId !== 'custom-other' && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950"
+            >
+              <div className="flex items-start gap-2">
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+                <span>
+                  <strong>No automatic CHC archetype match</strong> for{' '}
+                  <em>{input.assetName.trim()}</em>. Verify whether the selected archetype is a
+                  defensible proxy, or switch to <strong>Other / Uncategorised Heritage Asset</strong>{' '}
+                  to use the conservative floor, enter bespoke WTP values, or set £0 for a
+                  non-monetised appraisal.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    primaryArchetypeId: 'custom-other',
+                    customArchetype: input.customArchetype ?? {
+                      ...DEFAULT_CUSTOM_ARCHETYPE,
+                      label: input.assetName.trim(),
+                    },
+                  })
+                }
+                className="shrink-0 rounded-md bg-amber-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-800"
+              >
+                Use Other / Custom
+              </button>
+            </div>
+          )}
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {PROXY_STUDIES.map((study) => {
             const selected = input.primaryArchetypeId === study.id;
+            const isCustom = study.id === 'custom-other';
+            const displayUse =
+              isCustom && input.customArchetype
+                ? input.customArchetype.useWtpPerVisit
+                : study.useWtpPerVisit;
+            const displayNonUse =
+              isCustom && input.customArchetype
+                ? input.customArchetype.nonUseWtpPerHousehold
+                : study.nonUseWtpPerHousehold;
+            const displayYear =
+              isCustom && input.customArchetype ? input.customArchetype.baseYear : study.baseYear;
             return (
               <button
                 key={study.id}
@@ -875,12 +927,22 @@ export function Step1Asset({
                 onClick={() =>
                   onChange({
                     primaryArchetypeId: study.id,
+                    ...(isCustom && !input.customArchetype
+                      ? {
+                          customArchetype: {
+                            ...DEFAULT_CUSTOM_ARCHETYPE,
+                            label: input.assetName.trim(),
+                          },
+                        }
+                      : {}),
                     secondaryArchetypeId:
                       input.secondaryArchetypeId === study.id ? null : input.secondaryArchetypeId,
                   })
                 }
                 aria-pressed={selected}
                 className={`rounded-xl border p-4 text-left transition ${
+                  isCustom ? 'sm:col-span-2' : ''
+                } ${
                   selected
                     ? 'border-heritage-700 bg-heritage-50 ring-2 ring-heritage-700/20'
                     : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
@@ -888,20 +950,152 @@ export function Step1Asset({
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-sm font-bold text-slate-900">{study.name}</span>
-                  <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                      isCustom
+                        ? 'bg-amber-100 text-amber-900'
+                        : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
                     {study.confidenceTier}
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-slate-600">{study.description}</p>
                 <div className="mt-3 flex flex-wrap gap-3 text-xs font-medium text-heritage-800">
-                  <span>Use: £{study.useWtpPerVisit.toFixed(2)}/visit</span>
-                  <span>Non-Use: £{study.nonUseWtpPerHousehold.toFixed(2)}/hh/yr</span>
-                  <span className="text-slate-500">({study.baseYear} base)</span>
+                  <span>Use: £{displayUse.toFixed(2)}/visit</span>
+                  <span>Non-Use: £{displayNonUse.toFixed(2)}/hh/yr</span>
+                  <span className="text-slate-500">({displayYear} base)</span>
                 </div>
               </button>
             );
           })}
         </div>
+
+        {input.primaryArchetypeId === 'custom-other' && (() => {
+          const custom: CustomArchetypeConfig = input.customArchetype ?? DEFAULT_CUSTOM_ARCHETYPE;
+          const updateCustom = (patch: Partial<CustomArchetypeConfig>) =>
+            onChange({ customArchetype: { ...custom, ...patch } });
+          return (
+            <div className="rounded-xl border border-amber-300 bg-amber-50/60 p-4 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900">
+                    Bespoke / Uncategorised Asset Valuation Parameters
+                  </h4>
+                  <p className="text-xs text-slate-600">
+                    Defaults use the lowest conservative benchmark across the DCMS Evidence Bank
+                    (£4.90/visit, £7.60/hh/yr). Set both to £0.00 if no defensible benefit-transfer
+                    proxy exists and you are presenting a non-monetised / qualitative case.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateCustom({
+                        useWtpPerVisit: DEFAULT_CUSTOM_ARCHETYPE.useWtpPerVisit,
+                        nonUseWtpPerHousehold: DEFAULT_CUSTOM_ARCHETYPE.nonUseWtpPerHousehold,
+                        baseYear: DEFAULT_CUSTOM_ARCHETYPE.baseYear,
+                      })
+                    }
+                    className="rounded-md border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-950 hover:bg-amber-100"
+                  >
+                    Conservative floor (£4.90 / £7.60)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateCustom({
+                        useWtpPerVisit: 0,
+                        nonUseWtpPerHousehold: 0,
+                        sourceCitation:
+                          'Non-monetised qualitative appraisal (£0 WTP — no defensible benefit-transfer proxy per HM Treasury Green Book)',
+                      })
+                    }
+                    className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-800 hover:bg-slate-100"
+                  >
+                    Set £0 (Non-monetised)
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <label className="block text-xs font-medium text-slate-700 sm:col-span-2 lg:col-span-1">
+                  Asset Type Label
+                  <input
+                    type="text"
+                    value={custom.label ?? ''}
+                    onChange={(e) => updateCustom({ label: e.target.value })}
+                    placeholder="e.g. Listed Farmhouse, Bridge"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                  />
+                </label>
+
+                <label className="block text-xs font-medium text-slate-700">
+                  Use WTP (£ / visit)
+                  <input
+                    type="number"
+                    min={0}
+                    step={0.1}
+                    value={custom.useWtpPerVisit}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      updateCustom({
+                        useWtpPerVisit: Number.isFinite(val) && val >= 0 ? val : 0,
+                      });
+                    }}
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                  />
+                </label>
+
+                <label className="block text-xs font-medium text-slate-700">
+                  Non-Use WTP (£ / hh / yr)
+                  <input
+                    type="number"
+                    min={0}
+                    step={0.1}
+                    value={custom.nonUseWtpPerHousehold}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      updateCustom({
+                        nonUseWtpPerHousehold: Number.isFinite(val) && val >= 0 ? val : 0,
+                      });
+                    }}
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                  />
+                </label>
+
+                <label className="block text-xs font-medium text-slate-700">
+                  Base Price Year
+                  <select
+                    value={custom.baseYear}
+                    onChange={(e) =>
+                      updateCustom({ baseYear: Number(e.target.value) as DeflatorYear })
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                  >
+                    {(Object.keys(GDP_DEFLATORS) as unknown as DeflatorYear[]).map((yr) => (
+                      <option key={yr} value={yr}>
+                        {yr}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <label className="block text-xs font-medium text-slate-700">
+                Evidence Source / Benefit-Transfer Justification (included in Step 4 audit trail)
+                <input
+                  type="text"
+                  value={custom.sourceCitation}
+                  onChange={(e) => updateCustom({ sourceCitation: e.target.value })}
+                  placeholder="Cite DCMS CHC Evidence Bank study, local survey, or benefit-transfer rationale"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                />
+              </label>
+            </div>
+          );
+        })()}
       </section>
 
       {/* Optional Secondary Function with Double-Counting Guardrail */}
@@ -915,7 +1109,9 @@ export function Step1Asset({
                 onChange({ secondaryArchetypeId: null });
               } else {
                 const fallback =
-                  PROXY_STUDIES.find((s) => s.id !== input.primaryArchetypeId)?.id ?? null;
+                  PROXY_STUDIES.find(
+                    (s) => s.id !== input.primaryArchetypeId && s.id !== 'custom-other',
+                  )?.id ?? null;
                 onChange({ secondaryArchetypeId: fallback });
               }
             }}
@@ -941,7 +1137,9 @@ export function Step1Asset({
               }
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm sm:max-w-md"
             >
-              {PROXY_STUDIES.filter((s) => s.id !== input.primaryArchetypeId).map((study) => (
+              {PROXY_STUDIES.filter(
+                (s) => s.id !== input.primaryArchetypeId && s.id !== 'custom-other',
+              ).map((study) => (
                 <option key={study.id} value={study.id}>
                   {study.name}
                 </option>

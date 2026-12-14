@@ -5,8 +5,10 @@ import {
 } from '../data/gdpDeflators';
 import {
   type AssetArchetypeId,
+  type CustomArchetypeConfig,
   type ProxyStudy,
   getProxyStudyById,
+  resolveProxyStudy,
 } from '../data/proxyStudies';
 import type { CatchmentPresetId } from '../data/catchmentPresets';
 
@@ -151,6 +153,8 @@ export interface ScbaInput {
   spatialContext?: SpatialContext;
   primaryArchetypeId: AssetArchetypeId;
   secondaryArchetypeId: AssetArchetypeId | null;
+  /** Optional bespoke WTP & citation used when primaryArchetypeId === 'custom-other' */
+  customArchetype?: CustomArchetypeConfig;
   listingStatus: ListingStatus;
   onHeritageAtRiskRegister: boolean;
 
@@ -328,7 +332,7 @@ export function calculateScba(input: ScbaInput): ScbaOutput {
   const r = GREEN_BOOK_CONSTANTS.SOCIAL_DISCOUNT_RATE;
   const T = input.appraisalPeriodYears;
 
-  const primaryStudy = getProxyStudyById(input.primaryArchetypeId);
+  const primaryStudy = resolveProxyStudy(input.primaryArchetypeId, input.customArchetype);
   const primaryDeflatorFactor = getDeflatorFactor(primaryStudy.baseYear, CURRENT_PRICE_YEAR);
 
   // Enforce double-counting prevention: secondary archetype cannot duplicate primary,

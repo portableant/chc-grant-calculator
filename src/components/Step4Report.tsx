@@ -615,6 +615,14 @@ export function Step4Report({
               >
                 Methodology &amp; provenance
               </a>
+              {auditTrail.primaryStudy.id === 'custom-other' && (
+                <span className="mt-1.5 block rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-950">
+                  <strong>Bespoke / Uncategorised Asset Disclosure:</strong> This appraisal uses a
+                  custom or conservative lower-bound WTP proxy rather than a standard DCMS asset
+                  archetype. Reviewers should verify the cited evidence and benefit-transfer
+                  rationale.
+                </span>
+              )}
             </dd>
           </div>
           <div className="rounded-lg bg-slate-50 p-3">

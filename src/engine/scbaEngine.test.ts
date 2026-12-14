@@ -199,4 +199,51 @@ describe('Edge cases and guardrails', () => {
     expect(summary.totalValueGbp).toBeCloseTo(1_000, 6);
     expect(summary.totalHours).toBe(22.5);
   });
+
+  it('supports custom-other uncategorised archetype with conservative floor, bespoke WTP, and £0 qualitative mode', () => {
+    const defaultCustom = calculateScba(
+      createBaseInput({
+        primaryArchetypeId: 'custom-other',
+        secondaryArchetypeId: null,
+      }),
+    );
+    expect(defaultCustom.auditTrail.primaryStudy.id).toBe('custom-other');
+    expect(defaultCustom.auditTrail.primaryStudy.confidenceTier).toBe('Bespoke (Verify)');
+    expect(defaultCustom.auditTrail.primaryStudy.useWtpPerVisit).toBeCloseTo(4.9, 2);
+    expect(defaultCustom.auditTrail.primaryStudy.nonUseWtpPerHousehold).toBeCloseTo(7.6, 2);
+
+    const bespoke = calculateScba(
+      createBaseInput({
+        primaryArchetypeId: 'custom-other',
+        customArchetype: {
+          label: 'Grade II Listed Farmhouse',
+          useWtpPerVisit: 5.5,
+          nonUseWtpPerHousehold: 6.0,
+          baseYear: 2026,
+          sourceCitation: 'Local contingent valuation study (2026)',
+        },
+      }),
+    );
+    expect(bespoke.auditTrail.primaryStudy.name).toBe('Other / Custom: Grade II Listed Farmhouse');
+    expect(bespoke.auditTrail.primaryStudy.sourceCitation).toBe(
+      'Local contingent valuation study (2026)',
+    );
+    expect(bespoke.auditTrail.adjustedUseWtpPerVisit).toBeCloseTo(5.5, 4);
+    expect(bespoke.auditTrail.adjustedNonUseWtpPerHousehold).toBeCloseTo(6.0, 4);
+
+    const nonMonetised = calculateScba(
+      createBaseInput({
+        primaryArchetypeId: 'custom-other',
+        activeRegularParticipants: 0,
+        customArchetype: {
+          useWtpPerVisit: 0,
+          nonUseWtpPerHousehold: 0,
+          baseYear: 2026,
+          sourceCitation: 'Non-monetised qualitative appraisal',
+        },
+      }),
+    );
+    expect(nonMonetised.central.pvBenefits).toBe(0);
+    expect(nonMonetised.central.bcr).toBe(0);
+  });
 });
