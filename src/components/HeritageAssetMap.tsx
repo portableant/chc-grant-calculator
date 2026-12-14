@@ -269,10 +269,16 @@ export function HeritageAssetMap({
         sources: {
           osm: {
             type: 'raster',
-            tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+            tiles: [
+              'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
+              'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
+              'https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
+              'https://d.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
+            ],
             tileSize: 256,
+            maxzoom: 19,
             attribution:
-              '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Heritage data &copy; Historic England',
+              '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a> | Heritage data &copy; Historic England',
           },
         },
         layers: [{ id: 'osm-base', type: 'raster', source: 'osm' }],
@@ -280,6 +286,7 @@ export function HeritageAssetMap({
       center: coordinates ?? DEFAULT_CENTER,
       zoom: coordinates ? 16 : DEFAULT_ZOOM,
       minZoom: 5,
+      maxZoom: 19,
       maxBounds: UK_MAX_BOUNDS,
     });
 
